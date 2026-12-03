@@ -269,3 +269,51 @@
     padding: var(--space-xl) var(--space-lg);
   }
 }
+
+
+/* registro */
+.sg-login-success {
+  background-color: rgba(34, 197, 94, 0.1);
+  color: #15803d;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  border-radius: var(--radius-medium);
+  padding: 10px 14px;
+  font-size: var(--font-sm);
+  margin-bottom: var(--space-md);
+  text-align: center;
+}
+
+
+.sg-register-btn {
+  margin-top: var(--space-xs);
+}
+
+/* Campo de contraseña con botón para mostrar/ocultar */
+.sg-password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sg-password-wrapper input {
+  padding-right: 44px;
+}
+
+.sg-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-light);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+
+.sg-eye-btn:hover {
+  color: var(--primary);
+}

@@ -7,6 +7,7 @@ import {
 } from "./modulos/Inventario&Carrito/carrito";
 import RutaProtegida from "./modulos/Autenticación&Usuarios/RutaProtegida";
 import Login from "./modulos/Autenticación&Usuarios/Login";
+import Registro from "./modulos/Autenticación&Usuarios/Registro";
 
 function PaginaBase({ titulo }) {
   return (
@@ -30,8 +31,9 @@ function App() {
     <CartProvider>
       <Routes>
 
-        {/* RUTA DE LOGIN SIN NAVBAR NI FOOTER */}
+        {/* RUTAS DE AUTENTICACIÓN SIN NAVBAR NI FOOTER */}
         <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Registro />} />
 
         {/* ESTRUCTURA GENERAL */}
         <Route element={<Layout />}>
@@ -40,9 +42,6 @@ function App() {
           <Route path="/" element={<PaginaBase titulo="Inicio" />} />
           <Route path="/catalogo" element={<PaginaBase titulo="Catálogo" />} />
           <Route path="/nosotros" element={<PaginaBase titulo="Sobre Nosotros" />} />
-
-          {/* REGISTRO */}
-          <Route path="/registro" element={<PaginaBase titulo="Registro" />} />
 
           {/* ADMINISTRACION (SOLO ADMIN) */}
           <Route path="/usuarios" element={
