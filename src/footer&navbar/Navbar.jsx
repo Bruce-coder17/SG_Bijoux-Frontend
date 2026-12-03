@@ -8,6 +8,7 @@ import {
   obtenerConfiguracionNavbar,
   obtenerSesionActual,
 } from "../modulos/Autenticación&Usuarios/roles";
+import { limpiarSesionLocal } from "../modulos/Autenticación&Usuarios/sesion";
 import "./Navbar.css";
 
 export default function Navbar({ avatarSrc = "/img/elementos/user.png" }) {
@@ -38,10 +39,10 @@ export default function Navbar({ avatarSrc = "/img/elementos/user.png" }) {
   const rolActual = sesion?.rol || null;
   const configNav = obtenerConfiguracionNavbar(rolActual);
 
+  // Cierra la sesión en el frontend sin depender del backend y redirige a /login.
   const handleCerrarSesion = () => {
     setMenuAbierto(false);
-    localStorage.removeItem("usuarioSG");
-    localStorage.removeItem("access_token");
+    limpiarSesionLocal();
     sessionStorage.removeItem("sesion");
     setSesion(null);
     navigate("/login", { replace: true });
