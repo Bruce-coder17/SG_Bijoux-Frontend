@@ -1,28 +1,34 @@
+/* Estilos del Navbar SG Bijoux + menú desplegable de perfil por rol */
+/* Usa las variables globales definidas en src/styles/variables.css */
+
 .sg-navbar {
   width: 100%;
-  background-color: #8b6a2b; /* Tono dorado bronce similar al de la imagen */
-  color: #f7f4ed;
+  background-color: var(--primary-dark); /* Tono cálido marrón/bronce acorde a la paleta SG Bijoux */
+  color: var(--text-white);
   box-sizing: border-box;
+  position: relative;
+  z-index: 100;
+  box-shadow: var(--shadow-small);
 }
 
 .sg-navbar__container {
-  max-width: 1440px;
+  max-width: 1300px; /* Alineado con .container y .page-container de global.css / layout.css */
   margin: 0 auto;
-  height: 72px;
-  padding: 0 36px;
+  height: 76px;
+  padding: 0 var(--space-lg);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--space-lg);
 }
 
 .sg-navbar__brand {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.75rem;
-  font-weight: 500;
-  color: #f7f4ed;
+  font-family: var(--font-title);
+  font-size: var(--font-xl);
+  font-weight: 600;
+  color: var(--text-white);
   text-decoration: none;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.4px;
   white-space: nowrap;
 }
 
@@ -38,41 +44,50 @@
   padding: 0;
   display: flex;
   align-items: center;
-  gap: 34px;
+  gap: var(--space-xl);
 }
 
 .sg-navbar__link {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 0.98rem;
-  font-weight: 400;
-  color: #f7f4ed;
+  font-family: var(--font-text);
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-white);
   text-decoration: none;
   white-space: nowrap;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: var(--transition);
 }
 
 .sg-navbar__link:hover {
-  opacity: 0.82;
+  color: var(--secondary-light);
 }
 
 .sg-navbar__actions {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: var(--space-md);
+}
+
+.sg-navbar__profile-wrapper {
+  position: relative;
 }
 
 .sg-navbar__avatar-btn {
   padding: 0;
-  border: 2px solid #d4af37;
+  border: 2px solid var(--secondary-light);
   border-radius: 50%;
   width: 40px;
   height: 40px;
   overflow: hidden;
-  background: transparent;
+  background: var(--surface);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: var(--transition);
+}
+
+.sg-navbar__avatar-btn:hover {
+  border-color: var(--text-white);
 }
 
 .sg-navbar__avatar {
@@ -82,21 +97,95 @@
   display: block;
 }
 
+/* Menú desplegable de perfil según el rol */
+.sg-navbar__dropdown {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  min-width: 230px;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  box-shadow: var(--shadow-large);
+  padding: var(--space-xs) 0;
+  z-index: 200;
+}
+
+.sg-navbar__dropdown-header {
+  padding: var(--space-xs) var(--space-md) var(--space-sm);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sg-navbar__dropdown-name {
+  font-family: var(--font-text);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sg-navbar__dropdown-role {
+  font-family: var(--font-text);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sg-navbar__dropdown-item {
+  width: 100%;
+  background: var(--surface);
+  border: none;
+  padding: 10px var(--space-md);
+  text-align: left;
+  font-family: var(--font-text);
+  font-size: var(--font-sm);
+  color: var(--text);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.sg-navbar__dropdown-item:hover {
+  background-color: var(--surface-secondary);
+  color: var(--primary);
+}
+
+.sg-navbar__dropdown-item--danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.sg-navbar__dropdown-item--danger:hover {
+  background-color: rgba(239, 68, 68, 0.08);
+  color: var(--danger);
+}
+
+.sg-navbar__dropdown-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: var(--space-xs) 0;
+}
+
 .sg-navbar__icon-btn {
   background: transparent;
   border: none;
-  padding: 4px;
-  color: #1f1b16;
+  padding: 6px;
+  color: var(--text-white);
+  border-radius: var(--radius-small);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: var(--transition);
 }
 
 .sg-navbar__icon-btn:hover {
-  opacity: 0.75;
-  transform: translateY(-1px);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--secondary-light);
 }
 
 .sg-navbar__icon {
@@ -104,23 +193,28 @@
   height: 22px;
 }
 
+/* Responsive */
 @media (max-width: 1024px) {
   .sg-navbar__container {
-    padding: 0 20px;
-    gap: 16px;
+    padding: 0 var(--space-md);
+    gap: var(--space-md);
   }
 
   .sg-navbar__list {
-    gap: 18px;
+    gap: var(--space-md);
   }
 
   .sg-navbar__link {
-    font-size: 0.9rem;
+    font-size: var(--font-xs);
   }
 }
 
 @media (max-width: 820px) {
   .sg-navbar__nav {
-    display: none; /* Puedes cambiarlo por un menú hamburguesa si lo deseas */
+    display: none;
+  }
+
+  .sg-navbar__container {
+    height: 68px;
   }
 }
