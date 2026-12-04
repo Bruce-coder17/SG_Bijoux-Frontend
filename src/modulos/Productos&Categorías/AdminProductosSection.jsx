@@ -15,6 +15,19 @@ const PRODUCTO_VACIO = {
     image_url: "",
 };
 
+const CAMPOS_EDITABLES = [
+    { key: "sku", label: "Código (SKU)", type: "text" },
+    { key: "name", label: "Nombre", type: "text" },
+    { key: "category_id", label: "Categoría", type: "select_categoria" },
+    { key: "price", label: "Precio (COP)", type: "number" },
+    { key: "cost", label: "Costo (COP)", type: "number" },
+    { key: "stock", label: "Stock", type: "number" },
+    { key: "line", label: "Línea", type: "text" },
+    { key: "color", label: "Color", type: "text" },
+    { key: "size", label: "Tamaño", type: "text" },
+    { key: "description", label: "Descripción", type: "textarea" },
+];
+
 export default function AdminProductosSection() {
     const [productos, setProductos] = useState([]);
     const [categorias, setCategorias] = useState([]);
@@ -27,6 +40,11 @@ export default function AdminProductosSection() {
     // [SYS-FR-005] Formulario de registro
     const [mostrarCrear, setMostrarCrear] = useState(false);
     const [formCrear, setFormCrear] = useState(PRODUCTO_VACIO);
+
+    // [SYS-FR-006] Ficha de detalle con edición dinámica por campo
+    const [productoActivo, setProductoActivo] = useState(null);
+    const [campoEditando, setCampoEditando] = useState(null);
+    const [valorCampo, setValorCampo] = useState("");
 
     const cargarDatos = useCallback(async () => {
         setCargando(true);
@@ -72,6 +90,42 @@ export default function AdminProductosSection() {
             setExito("Producto registrado correctamente.");
             setMostrarCrear(false);
             setFormCrear(PRODUCTO_VACIO);
+            await cargarDatos();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    // [SYS-FR-006] Iniciar edición de un solo campo con el ícono al final
+    const iniciarEdicionCampo = (key) => {
+        setCampoEditando(key);
+        setValorCampo(productoActivo?.[key] ?? "");
+    };
+
+    // [SYS-FR-006] Guardar campo editado
+    const guardarCampoEditado = async (key) => {
+        if (!productoActivo) return;
+        setGuardando(true);
+        setError("");
+        setExito("");
+        try {
+            let valorFinal = valorCampo;
+            if (["category_id", "stock"].includes(key)) {
+                valorFinal = Number(valorCampo);
+            } else if (["price", "cost"].includes(key)) {
+                valorFinal = valorCampo === "" ? null : Number(valorCampo);
+            } else {
+                valorFinal = String(valorCampo).trim() || null;
+            }
+
+            const actualizado = await catalogoApi.actualizarProducto(productoActivo.id, {
+                [key]: valorFinal,
+            });
+            setProductoActivo(actualizado);
+            setCampoEditando(null);
+            setExito("Campo actualizado correctamente.");
             await cargarDatos();
         } catch (err) {
             setError(err.message);
@@ -294,16 +348,17 @@ export default function AdminProductosSection() {
                             <th>Precio</th>
                             <th>Stock</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {cargando ? (
                             <tr>
-                                <td colSpan={6}>Cargando productos...</td>
+                                <td colSpan={7}>Cargando productos...</td>
                             </tr>
                         ) : productos.length === 0 ? (
                             <tr>
-                                <td colSpan={6}>No hay productos registrados.</td>
+                                <td colSpan={7}>No hay productos registrados.</td>
                             </tr>
                         ) : (
                             productos.map((prod) => (
@@ -321,12 +376,185 @@ export default function AdminProductosSection() {
                                             {prod.is_active ? "Activo" : "Suspendido"}
                                         </span>
                                     </td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            className="cat-btn-admin cat-btn-admin--outline"
+                                            style={{ padding: "6px 12px" }}
+                                            onClick={() => {
+                                                setProductoActivo(prod);
+                                                setCampoEditando(null);
+                                            }}
+                                        >
+                                            <i className="bi bi-eye" /> Ver / Editar
+                                        </button>
+                                    </td>
                                 </tr>
                             ))
                         )}
                     </tbody>
                 </table>
             </div>
+
+            {/* [SYS-FR-006] Modal dinámico con ícono de editar al final de cada campo */}
+            {productoActivo && (
+                <div
+                    className="cat-modal-backdrop"
+                    onClick={() => setProductoActivo(null)}
+                >
+                    <div className="cat-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="cat-modal-header">
+                            <h3>Administrar Producto: {productoActivo.name}</h3>
+                            <button
+                                type="button"
+                                className="cat-modal-close"
+                                onClick={() => setProductoActivo(null)}
+                            >
+                                <i className="bi bi-x-lg" />
+                            </button>
+                        </div>
+
+                        <div className="cat-detail-grid">
+                            {/* Espacio reservado para agregar/editar imagen después */}
+                            <div>
+                                <div className="cat-image-placeholder">
+                                    {productoActivo.image_url ? (
+                                        <img
+                                            src={productoActivo.image_url}
+                                            alt={productoActivo.name}
+                                        />
+                                    ) : (
+                                        <>
+                                            <i
+                                                className="bi bi-image"
+                                                style={{ fontSize: "36px", marginBottom: "8px" }}
+                                            />
+                                            <span>Espacio reservado para imagen del producto</span>
+                                        </>
+                                    )}
+                                </div>
+
+                                <div className="cat-field-row" style={{ marginTop: "10px" }}>
+                                    <div style={{ flex: 1 }}>
+                                        <span className="cat-field-label">URL Imagen</span>
+                                        {campoEditando === "image_url" ? (
+                                            <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
+                                                <input
+                                                    type="text"
+                                                    className="form-control"
+                                                    value={valorCampo}
+                                                    onChange={(e) => setValorCampo(e.target.value)}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn-primary"
+                                                    style={{ padding: "6px 12px" }}
+                                                    disabled={guardando}
+                                                    onClick={() => guardarCampoEditado("image_url")}
+                                                >
+                                                    OK
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <span className="cat-field-value">
+                                                {productoActivo.image_url || "Sin imagen asignada"}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="cat-edit-icon-btn"
+                                        title="Editar imagen"
+                                        onClick={() => iniciarEdicionCampo("image_url")}
+                                    >
+                                        <i className="bi bi-pencil" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Campos dinámicos del MR con ícono de editar al final */}
+                            <div>
+                                {CAMPOS_EDITABLES.map((campo) => {
+                                    const estaEditando = campoEditando === campo.key;
+                                    const valorActual =
+                                        campo.key === "category_id"
+                                            ? productoActivo.category_name || productoActivo.category_id
+                                            : productoActivo[campo.key];
+
+                                    return (
+                                        <div key={campo.key} className="cat-field-row">
+                                            <div style={{ flex: 1 }}>
+                                                <span className="cat-field-label">{campo.label}</span>
+                                                {estaEditando ? (
+                                                    <div
+                                                        style={{
+                                                            display: "flex",
+                                                            gap: "6px",
+                                                            marginTop: "4px",
+                                                        }}
+                                                    >
+                                                        {campo.type === "select_categoria" ? (
+                                                            <select
+                                                                className="form-control"
+                                                                value={valorCampo}
+                                                                onChange={(e) => setValorCampo(e.target.value)}
+                                                            >
+                                                                {categorias.map((c) => (
+                                                                    <option key={c.id} value={c.id}>
+                                                                        {c.name}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        ) : campo.type === "textarea" ? (
+                                                            <textarea
+                                                                className="form-control"
+                                                                rows={2}
+                                                                value={valorCampo}
+                                                                onChange={(e) => setValorCampo(e.target.value)}
+                                                            />
+                                                        ) : (
+                                                            <input
+                                                                type={campo.type}
+                                                                className="form-control"
+                                                                value={valorCampo}
+                                                                onChange={(e) => setValorCampo(e.target.value)}
+                                                            />
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            className="btn-primary"
+                                                            style={{ padding: "6px 12px" }}
+                                                            disabled={guardando}
+                                                            onClick={() => guardarCampoEditado(campo.key)}
+                                                        >
+                                                            Guardar
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <span className="cat-field-value">
+                                                        {valorActual !== null && valorActual !== undefined && valorActual !== ""
+                                                            ? String(valorActual)
+                                                            : "—"}
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                className="cat-edit-icon-btn"
+                                                title={`Editar ${campo.label}`}
+                                                onClick={() => iniciarEdicionCampo(campo.key)}
+                                            >
+                                                <i className="bi bi-pencil" />
+                                            </button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }
