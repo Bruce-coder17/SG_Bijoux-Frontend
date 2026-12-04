@@ -3,7 +3,6 @@ import Layout from "./footer&navbar/Layout";
 import {
   CartProvider,
   CarritoPage,
-  InventarioPage,
 } from "./modulos/Inventario&Carrito/carrito";
 import RutaProtegida from "./modulos/Autenticación&Usuarios/RutaProtegida";
 import Login from "./modulos/Autenticación&Usuarios/Login";
@@ -46,12 +45,6 @@ function App() {
           {/* PAGINAS PRINCIPALES (PÚBLICAS) */}
           <Route path="/" element={<PaginaBase titulo="Inicio" />} />
           <Route path="/catalogo" element={<CatalogoPage />} />
-          <Route
-            path="/catalogo/administrar"
-            element={
-              <RutaProtegida> <AdminCatalogoPage /> </RutaProtegida>
-            }
-          />
           <Route path="/nosotros" element={<PaginaBase titulo="Sobre Nosotros" />} />
 
           {/* ADMINISTRACION (SOLO ADMIN) */}
@@ -59,7 +52,7 @@ function App() {
             <RutaProtegida> <GestionUsuarios /> </RutaProtegida>
           } />
           <Route path="/inventario" element={
-              <RutaProtegida> <InventarioPage /> </RutaProtegida>
+              <RutaProtegida> <AdminCatalogoPage /> </RutaProtegida>
             } />
           <Route path="/reportes" element={
               <RutaProtegida> <PaginaBase titulo="Reportes" /> </RutaProtegida>
