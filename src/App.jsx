@@ -10,6 +10,8 @@ import Login from "./modulos/Autenticación&Usuarios/Login";
 import Registro from "./modulos/Autenticación&Usuarios/Registro";
 import RecuperarPassword from "./modulos/Autenticación&Usuarios/RecuperarPassword";
 import GestionUsuarios from "./modulos/GestionUsuarios/GestionUsuarios";
+import CatalogoPage from "./modulos/Productos&Categorías/CatalogoPage";
+import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage";
 
 function PaginaBase({ titulo }) {
   return (
@@ -43,7 +45,13 @@ function App() {
 
           {/* PAGINAS PRINCIPALES (PÚBLICAS) */}
           <Route path="/" element={<PaginaBase titulo="Inicio" />} />
-          <Route path="/catalogo" element={<PaginaBase titulo="Catálogo" />} />
+          <Route path="/catalogo" element={<CatalogoPage />} />
+          <Route
+            path="/catalogo/administrar"
+            element={
+              <RutaProtegida> <AdminCatalogoPage /> </RutaProtegida>
+            }
+          />
           <Route path="/nosotros" element={<PaginaBase titulo="Sobre Nosotros" />} />
 
           {/* ADMINISTRACION (SOLO ADMIN) */}
