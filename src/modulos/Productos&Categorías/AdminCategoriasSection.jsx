@@ -108,6 +108,24 @@ export default function AdminCategoriasSection() {
         }
     };
 
+    // [SYS-FR-011] Desactivar (o reactivar) categoría respetando RN-006
+    const handleCambiarEstado = async (cat) => {
+        setError("");
+        setExito("");
+        try {
+            if (cat.is_active) {
+                await catalogoApi.desactivarCategoria(cat.id);
+                setExito(`Categoría "${cat.name}" desactivada.`);
+            } else {
+                await catalogoApi.actualizarCategoria(cat.id, { is_active: true });
+                setExito(`Categoría "${cat.name}" reactivada.`);
+            }
+            await cargarCategorias();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
     return (
         <section>
             {error && <div className="cat-alert cat-alert--error">{error}</div>}
@@ -246,6 +264,14 @@ export default function AdminCategoriasSection() {
                                                 onClick={() => abrirEditar(cat)}
                                             >
                                                 <i className="bi bi-pencil" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="cat-btn-admin cat-btn-admin--outline"
+                                                style={{ padding: "6px 12px" }}
+                                                onClick={() => handleCambiarEstado(cat)}
+                                            >
+                                                {cat.is_active ? "Desactivar" : "Activar"}
                                             </button>
                                         </td>
                                     )}
