@@ -9,6 +9,7 @@ import RutaProtegida from "./modulos/Autenticación&Usuarios/RutaProtegida";
 import Login from "./modulos/Autenticación&Usuarios/Login";
 import Registro from "./modulos/Autenticación&Usuarios/Registro";
 import RecuperarPassword from "./modulos/Autenticación&Usuarios/RecuperarPassword";
+import GestionUsuarios from "./modulos/GestionUsuarios/GestionUsuarios";
 
 function PaginaBase({ titulo }) {
   return (
@@ -47,8 +48,8 @@ function App() {
 
           {/* ADMINISTRACION (SOLO ADMIN) */}
           <Route path="/usuarios" element={
-              <RutaProtegida> <PaginaBase titulo="Gestión de Usuarios" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <GestionUsuarios /> </RutaProtegida>
+          } />
           <Route path="/inventario" element={
               <RutaProtegida> <InventarioPage /> </RutaProtegida>
             } />

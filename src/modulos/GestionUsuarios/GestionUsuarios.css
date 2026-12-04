@@ -1,0 +1,502 @@
+/* Estilos del Módulo 6 - Gestión de Usuarios (SG Bijoux) */
+
+.gu-container {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  color: #2f261d;
+}
+
+/* Encabezado superior con título y botón + Crear usuario */
+.gu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.gu-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #2f261d;
+}
+
+.gu-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  color: #7a6b58;
+}
+
+.gu-btn-primary {
+  background-color: #8c6d3f;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.gu-btn-primary:hover:not(:disabled) {
+  background-color: #745830;
+  transform: translateY(-1px);
+}
+
+.gu-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.gu-btn-secondary {
+  background-color: #f3ece0;
+  color: #4a3c2c;
+  border: 1px solid #dfd3c0;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.gu-btn-secondary:hover {
+  background-color: #e7dcc9;
+}
+
+/* Alertas globales */
+.gu-alert {
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.gu-alert-error {
+  background-color: #fdecea;
+  color: #a62626;
+  border: 1px solid #f5c2be;
+}
+
+.gu-alert-success {
+  background-color: #ebf7ee;
+  color: #1e6f3d;
+  border: 1px solid #b9e2c5;
+}
+
+/* 4 Tarjetas resumen interactivas (KPI Cards) */
+.gu-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 960px) {
+  .gu-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .gu-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gu-stat-card {
+  background-color: #ffffff;
+  border: 1.5px solid #eadfce;
+  border-radius: 14px;
+  padding: 18px 20px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(47, 38, 29, 0.04);
+}
+
+.gu-stat-card:hover {
+  border-color: #8c6d3f;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(140, 109, 63, 0.12);
+}
+
+.gu-stat-card.active {
+  border-color: #8c6d3f;
+  background-color: #fdf9f2;
+  box-shadow: 0 4px 14px rgba(140, 109, 63, 0.16);
+}
+
+.gu-stat-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7a6b58;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.gu-stat-value {
+  display: block;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #2f261d;
+  margin-top: 4px;
+}
+
+.gu-stat-hint {
+  display: block;
+  font-size: 0.78rem;
+  color: #9b8b76;
+  margin-top: 2px;
+}
+
+.gu-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: #f6efe3;
+  color: #8c6d3f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+/* Barra de filtros y búsqueda */
+.gu-toolbar {
+  background-color: #ffffff;
+  border: 1px solid #eadfce;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gu-search-box {
+  flex: 1;
+  min-width: 240px;
+}
+
+.gu-search-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #dfd3c0;
+  border-radius: 10px;
+  font-size: 0.93rem;
+  color: #2f261d;
+  background-color: #fcfaf6;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.gu-search-input:focus {
+  border-color: #8c6d3f;
+  background-color: #ffffff;
+}
+
+.gu-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gu-select {
+  padding: 10px 14px;
+  border: 1px solid #dfd3c0;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  color: #2f261d;
+  background-color: #fcfaf6;
+  outline: none;
+  cursor: pointer;
+}
+
+.gu-select:focus {
+  border-color: #8c6d3f;
+}
+
+/* Tabla de usuarios */
+.gu-table-card {
+  background-color: #ffffff;
+  border: 1px solid #eadfce;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(47, 38, 29, 0.04);
+}
+
+.gu-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.gu-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+.gu-table thead {
+  background-color: #f8f2e7;
+  border-bottom: 1px solid #eadfce;
+}
+
+.gu-table th {
+  padding: 14px 16px;
+  font-weight: 700;
+  color: #5d4c39;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.gu-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f2eadc;
+  vertical-align: middle;
+}
+
+.gu-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.gu-table tbody tr:hover {
+  background-color: #fcf9f3;
+}
+
+.gu-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gu-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #8c6d3f;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gu-user-name {
+  font-weight: 600;
+  color: #2f261d;
+  display: block;
+}
+
+.gu-user-handle {
+  font-size: 0.82rem;
+  color: #8a7a66;
+}
+
+/* Badges de rol y estado */
+.gu-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gu-role-admin {
+  background-color: #f4e6cf;
+  color: #7c5621;
+}
+
+.gu-role-vendedor {
+  background-color: #e4eef8;
+  color: #26547c;
+}
+
+.gu-role-cliente {
+  background-color: #efeae2;
+  color: #5b5043;
+}
+
+.gu-status-active {
+  background-color: #e5f5eb;
+  color: #1e6f3d;
+}
+
+.gu-status-inactive {
+  background-color: #fbe9e7;
+  color: #a62626;
+}
+
+/* Acciones en una sola línea por fila */
+.gu-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.gu-action-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #dfd3c0;
+  background-color: #ffffff;
+  color: #4a3c2c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gu-action-btn:hover:not(:disabled) {
+  background-color: #f5ede0;
+  border-color: #8c6d3f;
+}
+
+.gu-action-btn.danger {
+  color: #a62626;
+  border-color: #efc4c0;
+}
+
+.gu-action-btn.danger:hover:not(:disabled) {
+  background-color: #fdecea;
+}
+
+.gu-action-btn.success {
+  color: #1e6f3d;
+  border-color: #b9e2c5;
+}
+
+.gu-action-btn.success:hover:not(:disabled) {
+  background-color: #ebf7ee;
+}
+
+.gu-empty-state {
+  text-align: center;
+  padding: 38px 20px;
+  color: #7a6b58;
+}
+
+/* Modal limpio para Crear / Editar / Ver usuario */
+.gu-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(34, 27, 20, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.gu-modal {
+  background-color: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #eadfce;
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px 26px;
+  box-shadow: 0 16px 40px rgba(34, 27, 20, 0.22);
+}
+
+.gu-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0e6d6;
+}
+
+.gu-modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #2f261d;
+}
+
+.gu-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  color: #7a6b58;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.gu-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 560px) {
+  .gu-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gu-field.full {
+  grid-column: 1 / -1;
+}
+
+.gu-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4a3c2c;
+}
+
+.gu-field input,
+.gu-field select {
+  padding: 10px 12px;
+  border: 1px solid #dfd3c0;
+  border-radius: 10px;
+  font-size: 0.93rem;
+  color: #2f261d;
+  background-color: #fcfaf6;
+  outline: none;
+}
+
+.gu-field input:focus,
+.gu-field select:focus {
+  border-color: #8c6d3f;
+  background-color: #ffffff;
+}
+
+.gu-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #f0e6d6;
+}
