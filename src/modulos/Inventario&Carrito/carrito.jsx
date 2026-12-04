@@ -1,11 +1,68 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { Link, useNavigate } from "react-router-dom";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const STORAGE_KEY = "sg_bijoux_cart_v1";
 const CartContext = createContext(null);
 
 function formatPrice(value) {
-  return `$${Number(value || 0)}`;
+  return `$${Number(value || 0).toLocaleString("es-CO")}`;
+}
+
+function getAccessToken() {
+  return localStorage.getItem("access_token") || "";
+}
+
+async function apiRequest(path, { method = "GET", body = null, auth = false } = {}) {
+  const headers = { "Content-Type": "application/json" };
+
+  if (auth) {
+    const token = getAccessToken();
+    if (!token) {
+      throw new Error("No hay sesión activa. Inicia sesión nuevamente.");
+    }
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (response.status === 204) return null;
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detalle = Array.isArray(data?.detail)
+      ? data.detail.map((d) => d.msg).join(" | ")
+      : data?.detail;
+    throw new Error(detalle || "Error al comunicarse con el servidor.");
+  }
+  return data;
+}
+
+function mapBackendCartItem(raw) {
+  return {
+    id: raw.id,
+    productId: raw.product_id,
+    sku: raw.sku || "",
+    name: raw.name,
+    color: raw.color || "",
+    price: Number(raw.unit_price ?? raw.price ?? 0),
+    image: raw.image_url || "/img/elementos/productos.png",
+    stock: Number(raw.stock_available ?? raw.stock ?? 0),
+    isActive: raw.is_product_active !== false,
+    quantity: Number(raw.quantity ?? 1),
+    selected: Boolean(raw.selected),
+  };
 }
 
 export function CartProvider({ children }) {
@@ -17,6 +74,9 @@ export function CartProvider({ children }) {
       return [];
     }
   });
+  const [inventoryItems, setInventoryItems] = useState([]);
+  const [loadingCart, setLoadingCart] = useState(false);
+  const [submittingOrder, setSubmittingOrder] = useState(false);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -27,28 +87,84 @@ export function CartProvider({ children }) {
     }
   }, [items]);
 
-  const showToast = (message, type = "success") => {
+  const showToast = useCallback((message, type = "success") => {
     setToast({ message, type });
-  };
+  }, []);
 
-  const clearToast = () => setToast(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
-  // SYS-FR-016: Agregar unidad al carrito validando stock disponible
-  const addToCart = (product, qtyToAdd = 1) => {
+  // E-020 | SYS-FR-013; SYS-FR-014: Consultar inventario en backend
+  const refreshInventory = useCallback(
+    async ({ productoId = null, soloDisponibles = false } = {}) => {
+      const params = new URLSearchParams();
+      if (productoId != null) params.set("productoId", String(productoId));
+      if (soloDisponibles) params.set("soloDisponibles", "true");
+      const query = params.toString() ? `?${params.toString()}` : "";
+      const data = await apiRequest(`/api/v1/inventario${query}`);
+      const list = Array.isArray(data) ? data : [];
+      setInventoryItems(list);
+      return list;
+    },
+    []
+  );
+
+  // E-021 | SYS-FR-016; SYS-FR-017: Consultar carrito activo del usuario en backend
+  const refreshCart = useCallback(async () => {
+    if (!getAccessToken()) return null;
+    setLoadingCart(true);
+    try {
+      const data = await apiRequest("/api/v1/carrito", { auth: true });
+      if (data && Array.isArray(data.items)) {
+        setItems(data.items.map(mapBackendCartItem));
+      }
+      return data;
+    } finally {
+      setLoadingCart(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshInventory().catch(() => {});
+    refreshCart().catch(() => {});
+  }, [refreshInventory, refreshCart]);
+
+  // E-022 | SYS-FR-016: Agregar producto del catálogo al carrito
+  const addToCart = async (product, qtyToAdd = 1) => {
     if (!product) return false;
-    const maxStock = Number(product.stock ?? 0);
-    const isActive = product.isActive !== false;
+    const productId = Number(product.id ?? product.productId);
+    const maxStock = Number(product.stock ?? product.stock_available ?? 0);
+    const isActive =
+      product.isActive !== false && product.is_active !== false;
 
     if (!isActive || maxStock <= 0) {
       showToast("El producto está agotado o no disponible.", "error");
       return false;
     }
 
-    const productId = product.id ?? product.productId;
-    let added = false;
+    if (getAccessToken()) {
+      try {
+        const data = await apiRequest("/api/v1/carrito/items", {
+          method: "POST",
+          auth: true,
+          body: JSON.stringify({
+            product_id: productId,
+            quantity: Number(qtyToAdd),
+          }),
+        });
+        if (data && Array.isArray(data.items)) {
+          setItems(data.items.map(mapBackendCartItem));
+        }
+        showToast("Producto agregado al carrito", "success");
+        return true;
+      } catch (err) {
+        showToast(err.message, "error");
+        return false;
+      }
+    }
 
+    let added = false;
     setItems((prev) => {
-      const existing = prev.find((it) => it.productId === productId);
+      const existing = prev.find((it) => Number(it.productId) === productId);
       const currentQty = existing ? Number(existing.quantity) : 0;
       const nextQty = currentQty + Number(qtyToAdd);
 
@@ -63,7 +179,7 @@ export function CartProvider({ children }) {
       added = true;
       if (existing) {
         return prev.map((it) =>
-          it.productId === productId
+          Number(it.productId) === productId
             ? { ...it, quantity: nextQty, stock: maxStock, selected: true }
             : it
         );
@@ -72,11 +188,13 @@ export function CartProvider({ children }) {
       return [
         ...prev,
         {
+          id: `local-${productId}`,
           productId,
+          sku: product.sku || "",
           name: product.name,
           color: product.color || "",
           price: Number(product.price || 0),
-          image: product.image || "/img/elementos/productos.png",
+          image: product.image || product.image_url || "/img/elementos/productos.png",
           stock: maxStock,
           quantity: nextQty,
           selected: true,
@@ -90,14 +208,38 @@ export function CartProvider({ children }) {
     return added;
   };
 
-  // SYS-FR-017: Modificar cantidad respetando stock máximo y mínimo de 1
-  const updateQuantity = (productId, nextQuantity) => {
+  // E-023 | SYS-FR-017: Modificar cantidad respetando stock máximo y mínimo de 1
+  const updateQuantity = async (itemOrProductId, nextQuantity) => {
     const qty = Number(nextQuantity);
     if (Number.isNaN(qty) || qty < 1) return;
 
+    const target = items.find(
+      (it) =>
+        it.id === itemOrProductId ||
+        Number(it.productId) === Number(itemOrProductId)
+    );
+    if (!target) return;
+
+    if (getAccessToken() && typeof target.id === "number") {
+      try {
+        const data = await apiRequest(`/api/v1/carrito/items/${target.id}`, {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({ quantity: qty }),
+        });
+        if (data && Array.isArray(data.items)) {
+          setItems(data.items.map(mapBackendCartItem));
+        }
+        return;
+      } catch (err) {
+        showToast(err.message, "error");
+        return;
+      }
+    }
+
     setItems((prev) =>
       prev.map((it) => {
-        if (it.productId !== productId) return it;
+        if (it !== target) return it;
         const limit = Number(it.stock ?? qty);
         if (qty > limit) {
           showToast(
@@ -111,18 +253,90 @@ export function CartProvider({ children }) {
     );
   };
 
-  // SYS-FR-017: Seleccionar o deseleccionar un ítem
-  const toggleItemSelection = (productId) => {
+  // E-023 | SYS-FR-017: Seleccionar o deseleccionar un ítem
+  const toggleItemSelection = async (itemOrProductId) => {
+    const target = items.find(
+      (it) =>
+        it.id === itemOrProductId ||
+        Number(it.productId) === Number(itemOrProductId)
+    );
+    if (!target) return;
+
+    const nextSelected = !Boolean(target.selected);
+
+    if (getAccessToken() && typeof target.id === "number") {
+      try {
+        const data = await apiRequest(`/api/v1/carrito/items/${target.id}`, {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({ selected: nextSelected }),
+        });
+        if (data && Array.isArray(data.items)) {
+          setItems(data.items.map(mapBackendCartItem));
+        }
+        return;
+      } catch (err) {
+        showToast(err.message, "error");
+        return;
+      }
+    }
+
     setItems((prev) =>
       prev.map((it) =>
-        it.productId === productId ? { ...it, selected: !it.selected } : it
+        it === target ? { ...it, selected: nextSelected } : it
       )
     );
   };
 
-  // SYS-FR-017: Eliminar producto del carrito
-  const removeItem = (productId) => {
-    setItems((prev) => prev.filter((it) => it.productId !== productId));
+  // E-024 | SYS-FR-017: Eliminar ítem del carrito
+  const removeItem = async (itemOrProductId) => {
+    const target = items.find(
+      (it) =>
+        it.id === itemOrProductId ||
+        Number(it.productId) === Number(itemOrProductId)
+    );
+    if (!target) return;
+
+    if (getAccessToken() && typeof target.id === "number") {
+      try {
+        await apiRequest(`/api/v1/carrito/items/${target.id}`, {
+          method: "DELETE",
+          auth: true,
+        });
+        await refreshCart();
+        showToast("Producto eliminado del carrito", "success");
+        return;
+      } catch (err) {
+        showToast(err.message, "error");
+        return;
+      }
+    }
+
+    setItems((prev) => prev.filter((it) => it !== target));
+  };
+
+  // E-025 | SYS-FR-016; SYS-FR-017: Confirmar pedido desde ítems seleccionados
+  const confirmOrder = async () => {
+    if (!getAccessToken()) {
+      showToast("Inicia sesión para confirmar tu pedido.", "error");
+      return null;
+    }
+
+    setSubmittingOrder(true);
+    try {
+      const order = await apiRequest("/api/v1/pedidos", {
+        method: "POST",
+        auth: true,
+      });
+      await Promise.all([refreshCart(), refreshInventory()]);
+      showToast(`Pedido #${order.id} creado correctamente.`, "success");
+      return order;
+    } catch (err) {
+      showToast(err.message, "error");
+      return null;
+    } finally {
+      setSubmittingOrder(false);
+    }
   };
 
   const totalCartUnits = useMemo(
@@ -146,13 +360,19 @@ export function CartProvider({ children }) {
 
   const value = {
     items,
+    inventoryItems,
+    loadingCart,
+    submittingOrder,
     toast,
     showToast,
     clearToast,
+    refreshInventory,
+    refreshCart,
     addToCart,
     updateQuantity,
     toggleItemSelection,
     removeItem,
+    confirmOrder,
     totalCartUnits,
     selectedItems,
     subtotalSelected,
@@ -215,11 +435,15 @@ export function useCart() {
 }
 
 export function CarritoPage() {
+  const navigate = useNavigate();
   const {
     items,
+    loadingCart,
+    submittingOrder,
     updateQuantity,
     toggleItemSelection,
     removeItem,
+    confirmOrder,
     selectedItems,
     subtotalSelected,
   } = useCart();
@@ -228,6 +452,23 @@ export function CarritoPage() {
     (acc, it) => acc + Number(it.quantity || 0),
     0
   );
+
+  const handleCheckout = async () => {
+    const createdOrder = await confirmOrder();
+    if (createdOrder) {
+      navigate("/mis-pedidos");
+    }
+  };
+
+  if (loadingCart && items.length === 0) {
+    return (
+      <div className="page-container">
+        <div className="card">
+          <p>Cargando carrito...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -280,7 +521,7 @@ export function CarritoPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           {items.map((item) => (
             <div
-              key={item.productId}
+              key={item.id ?? item.productId}
               className="card"
               style={{
                 display: "flex",
@@ -294,8 +535,12 @@ export function CarritoPage() {
                 <input
                   type="checkbox"
                   checked={Boolean(item.selected)}
-                  onChange={() => toggleItemSelection(item.productId)}
-                  style={{ width: "16px", height: "16px", accentColor: "var(--primary)" }}
+                  onChange={() => toggleItemSelection(item.id ?? item.productId)}
+                  style={{
+                    width: "16px",
+                    height: "16px",
+                    accentColor: "var(--primary)",
+                  }}
                 />
                 <img
                   src={item.image}
@@ -308,15 +553,32 @@ export function CarritoPage() {
                   }}
                 />
                 <div>
-                  <div style={{ fontFamily: "var(--font-title)", fontSize: "17px", fontWeight: 600 }}>
+                  <div
+                    style={{
+                      fontFamily: "var(--font-title)",
+                      fontSize: "17px",
+                      fontWeight: 600,
+                    }}
+                  >
                     {item.name}
                   </div>
                   {item.color && (
-                    <div style={{ color: "var(--text-light)", fontSize: "var(--font-xs)" }}>
+                    <div
+                      style={{
+                        color: "var(--text-light)",
+                        fontSize: "var(--font-xs)",
+                      }}
+                    >
                       Color: {item.color}
                     </div>
                   )}
-                  <div style={{ color: "var(--primary)", fontWeight: 600, marginTop: "4px" }}>
+                  <div
+                    style={{
+                      color: "var(--primary)",
+                      fontWeight: 600,
+                      marginTop: "4px",
+                    }}
+                  >
                     {formatPrice(item.price)}
                   </div>
                 </div>
@@ -334,7 +596,10 @@ export function CarritoPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      updateQuantity(item.productId, Number(item.quantity) - 1)
+                      updateQuantity(
+                        item.id ?? item.productId,
+                        Number(item.quantity) - 1
+                      )
                     }
                     disabled={Number(item.quantity) <= 1}
                     style={{
@@ -351,7 +616,10 @@ export function CarritoPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      updateQuantity(item.productId, Number(item.quantity) + 1)
+                      updateQuantity(
+                        item.id ?? item.productId,
+                        Number(item.quantity) + 1
+                      )
                     }
                     style={{
                       background: "transparent",
@@ -365,7 +633,7 @@ export function CarritoPage() {
 
                 <button
                   type="button"
-                  onClick={() => removeItem(item.productId)}
+                  onClick={() => removeItem(item.id ?? item.productId)}
                   aria-label="Eliminar producto"
                   style={{
                     background: "transparent",
@@ -394,7 +662,9 @@ export function CarritoPage() {
               fontSize: "var(--font-sm)",
             }}
           >
-            <span style={{ color: "var(--text-light)" }}>Productos seleccionados:</span>
+            <span style={{ color: "var(--text-light)" }}>
+              Productos seleccionados:
+            </span>
             <strong>{selectedItems.length}</strong>
           </div>
 
@@ -466,13 +736,14 @@ export function CarritoPage() {
           <button
             type="button"
             className="btn-primary w-100"
-            disabled={selectedItems.length === 0}
+            disabled={selectedItems.length === 0 || submittingOrder}
+            onClick={handleCheckout}
             style={{
               fontWeight: 600,
-              opacity: selectedItems.length === 0 ? 0.55 : 1,
+              opacity: selectedItems.length === 0 || submittingOrder ? 0.55 : 1,
             }}
           >
-            Continuar Compra
+            {submittingOrder ? "Confirmando..." : "Continuar Compra"}
           </button>
 
           <p
@@ -490,20 +761,35 @@ export function CarritoPage() {
   );
 }
 
-export function InventarioPage({ inventoryItems = [] }) {
+export function InventarioPage({ inventoryItems: externalItems = null }) {
+  const { inventoryItems, refreshInventory, addToCart } = useCart();
   const [query, setQuery] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
+  const sourceList = externalItems ?? inventoryItems;
+
+  useEffect(() => {
+    if (externalItems == null) {
+      refreshInventory({ soloDisponibles: onlyAvailable }).catch(() => {});
+    }
+  }, [externalItems, onlyAvailable, refreshInventory]);
+
   const visibleStock = useMemo(() => {
-    return inventoryItems.filter((item) => {
+    return (sourceList || []).filter((item) => {
       const matchesName =
         !query.trim() ||
-        String(item.name || "").toLowerCase().includes(query.trim().toLowerCase());
-      const available = item.isActive !== false && Number(item.stock ?? 0) > 0;
+        String(item.name || "")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase());
+      const available =
+        item.available ??
+        (item.is_active !== false &&
+          item.isActive !== false &&
+          Number(item.stock ?? 0) > 0);
       const matchesAvail = !onlyAvailable || available;
       return matchesName && matchesAvail;
     });
-  }, [inventoryItems, query, onlyAvailable]);
+  }, [sourceList, query, onlyAvailable]);
 
   return (
     <div className="page-container">
@@ -531,7 +817,14 @@ export function InventarioPage({ inventoryItems = [] }) {
           style={{ maxWidth: "320px" }}
         />
 
-        <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            cursor: "pointer",
+          }}
+        >
           <input
             type="checkbox"
             checked={onlyAvailable}
@@ -555,18 +848,37 @@ export function InventarioPage({ inventoryItems = [] }) {
                 <th>Precio</th>
                 <th>Stock</th>
                 <th>Disponibilidad</th>
+                <th>Acción</th>
               </tr>
             </thead>
             <tbody>
               {visibleStock.map((prod) => {
                 const stockNum = Number(prod.stock ?? 0);
-                const isAvail = prod.isActive !== false && stockNum > 0;
+                const isAvail =
+                  prod.available ??
+                  (prod.is_active !== false &&
+                    prod.isActive !== false &&
+                    stockNum > 0);
                 return (
                   <tr key={prod.id ?? prod.productId}>
                     <td>{prod.name}</td>
                     <td>{formatPrice(prod.price)}</td>
                     <td>{stockNum}</td>
                     <td>{isAvail ? "Disponible" : "Agotado / Inactivo"}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={!isAvail}
+                        onClick={() => addToCart(prod, 1)}
+                        style={{
+                          padding: "6px 14px",
+                          opacity: isAvail ? 1 : 0.5,
+                        }}
+                      >
+                        Agregar
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
