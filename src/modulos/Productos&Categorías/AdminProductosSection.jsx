@@ -134,6 +134,28 @@ export default function AdminProductosSection() {
         }
     };
 
+    // [SYS-FR-007] Suspender o reactivar lógicamente un producto
+    const handleToggleEstado = async (prod) => {
+        setError("");
+        setExito("");
+        try {
+            const actualizado = await catalogoApi.actualizarProducto(prod.id, {
+                is_active: !prod.is_active,
+            });
+            if (productoActivo?.id === prod.id) {
+                setProductoActivo(actualizado);
+            }
+            setExito(
+                actualizado.is_active
+                    ? `Producto "${prod.name}" reactivado.`
+                    : `Producto "${prod.name}" suspendido.`
+            );
+            await cargarDatos();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
     return (
         <section>
             {error && <div className="cat-alert cat-alert--error">{error}</div>}
@@ -376,7 +398,7 @@ export default function AdminProductosSection() {
                                             {prod.is_active ? "Activo" : "Suspendido"}
                                         </span>
                                     </td>
-                                    <td>
+                                    <td style={{ display: "flex", gap: "8px" }}>
                                         <button
                                             type="button"
                                             className="cat-btn-admin cat-btn-admin--outline"
@@ -387,6 +409,14 @@ export default function AdminProductosSection() {
                                             }}
                                         >
                                             <i className="bi bi-eye" /> Ver / Editar
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="cat-btn-admin cat-btn-admin--outline"
+                                            style={{ padding: "6px 12px" }}
+                                            onClick={() => handleToggleEstado(prod)}
+                                        >
+                                            {prod.is_active ? "Suspender" : "Reactivar"}
                                         </button>
                                     </td>
                                 </tr>
