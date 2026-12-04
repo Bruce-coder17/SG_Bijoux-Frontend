@@ -9,6 +9,8 @@ import Login from "./modulos/Autenticación&Usuarios/Login";
 import Registro from "./modulos/Autenticación&Usuarios/Registro";
 import RecuperarPassword from "./modulos/Autenticación&Usuarios/RecuperarPassword";
 import GestionUsuarios from "./modulos/GestionUsuarios/GestionUsuarios";
+import HistorialCompras from "./modulos/Comprobantes&Postventa/components/HistorialCompras";
+import RegistrarPqrs from "./modulos/Comprobantes&Postventa/components/RegistrarPqrs";
 import CatalogoPage from "./modulos/Productos&Categorías/CatalogoPage";
 import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage";
 
@@ -83,7 +85,10 @@ function App() {
               <RutaProtegida> <PaginaBase titulo="Notificaciones" /> </RutaProtegida>
             } />
           <Route path="/historial" element={
-              <RutaProtegida> <PaginaBase titulo="Historial de Compras" /> </RutaProtegida>
+              <RutaProtegida> <HistorialCompras /> </RutaProtegida>
+            } />
+          <Route path="/mis-pqrs" element={
+              <RutaProtegida> <RegistrarPqrs /> </RutaProtegida>
             } />
 
           {/* PAGINA NO ENCONTRADA */}

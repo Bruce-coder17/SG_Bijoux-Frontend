@@ -39,6 +39,8 @@ export const PERMISOS_POR_ROL = {
     "/mis-pedidos",
     "/notificaciones",
     "/historial",
+    "/mis-pqrs",
+    "/mis-devoluciones",
   ],
 };
 
