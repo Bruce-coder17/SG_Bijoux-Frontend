@@ -1,12 +1,13 @@
-// Pantalla de recuperación de contraseña en dos pasos (SYS-FR-003 / E-003)
-// Conectada a POST /api/v1/auth/password-recovery sin datos quemados.
+// Pantalla de recuperación de contraseña en dos pasos (E-003 / SYS-FR-003 / RN-03).
+// Paso 1: envía solo el correo para solicitar el código de 6 dígitos (vigente 30 min).
+// Paso 2: envía correo + código de un solo uso + nueva contraseña (8-16 chars, mayúscula, minúscula y número).
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./Login.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
-// Extrae mensajes de error de FastAPI (texto plano o lista de validación 422).
+// Extrae mensajes legibles desde respuestas de error de FastAPI (string o detalle 422).
 function extraerMensajeError(data) {
   if (typeof data?.detail === "string") return data.detail;
   if (Array.isArray(data?.detail) && data.detail.length > 0) {
@@ -15,7 +16,24 @@ function extraerMensajeError(data) {
   return "No fue posible procesar la recuperación de contraseña.";
 }
 
-// Ícono compacto para alternar visibilidad de la nueva contraseña.
+// Valida la política de contraseña definida en RN-01 (8 a 16 caracteres, mayúscula, minúscula y número).
+function validarNuevaPassword(password) {
+  if (password.length < 8 || password.length > 16) {
+    return "La nueva contraseña debe tener entre 8 y 16 caracteres.";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "La nueva contraseña debe incluir al menos una letra mayúscula.";
+  }
+  if (!/[a-z]/.test(password)) {
+    return "La nueva contraseña debe incluir al menos una letra minúscula.";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "La nueva contraseña debe incluir al menos un número.";
+  }
+  return "";
+}
+
+// Ícono para alternar la visibilidad de la nueva contraseña.
 function IconoOjo({ visible }) {
   return visible ? (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -32,7 +50,8 @@ function IconoOjo({ visible }) {
 }
 
 function RecuperarPassword() {
-  const [paso, setPaso] = useState("solicitar"); // "solicitar" = paso 1, "confirmar" = paso 2
+  // Estados del flujo en dos pasos: "solicitar" (Paso 1) y "confirmar" (Paso 2)
+  const [paso, setPaso] = useState("solicitar");
   const [email, setEmail] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -49,32 +68,38 @@ function RecuperarPassword() {
     const correoLimpio = email.trim().toLowerCase();
     const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // Valida el correo en ambos pasos antes de consultar el endpoint
+    // Validación básica de formato de correo en ambos pasos
     if (!regexEmail.test(correoLimpio)) {
       setError("Por favor ingresa un correo electrónico válido.");
       return;
     }
 
-    // En el paso 2 exige código real y nueva contraseña dentro del rango permitido (8 a 16)
+    // Validaciones del Paso 2 antes de enviar al backend
     if (paso === "confirmar") {
-      if (recoveryCode.trim().length < 4) {
-        setError("Ingresa un código de recuperación válido (mínimo 4 caracteres).");
+      const codigoLimpio = recoveryCode.trim();
+      if (codigoLimpio.length < 4) {
+        setError("Ingresa el código de verificación enviado a tu correo.");
         return;
       }
-      if (newPassword.length < 8 || newPassword.length > 16) {
-        setError("La nueva contraseña debe tener entre 8 y 16 caracteres.");
+
+      const errorPassword = validarNuevaPassword(newPassword);
+      if (errorPassword) {
+        setError(errorPassword);
         return;
       }
     }
 
     setCargando(true);
 
-    // En paso 1 enviamos valores mínimos para cumplir las reglas Pydantic del schema y disparar el código;
-    // en paso 2 enviamos los valores reales ingresados por el usuario.
+    // En Paso 1 solo se envía el correo; en Paso 2 se envían correo, código y nueva contraseña
     const payload =
       paso === "solicitar"
-        ? { email: correoLimpio, recovery_code: "0000", new_password: "TempPassword1" }
-        : { email: correoLimpio, recovery_code: recoveryCode.trim(), new_password: newPassword };
+        ? { email: correoLimpio }
+        : {
+            email: correoLimpio,
+            recovery_code: recoveryCode.trim(),
+            new_password: newPassword,
+          };
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/auth/password-recovery`, {
@@ -90,18 +115,26 @@ function RecuperarPassword() {
         return;
       }
 
-      // Avanza al paso 2 cuando se solicita el código o el backend responde verification_sent
-      if (paso === "solicitar" || data?.step === "verification_sent") {
+      // Avanza al Paso 2 cuando el backend confirma envío de verificación
+      if (paso === "solicitar" && data?.step === "verification_sent") {
         setPaso("confirmar");
-        setExito(data?.message || "Código enviado. Ingresa el código de verificación y tu nueva contraseña.");
+        setExito(
+          data?.message ||
+            "Si el correo está registrado, enviamos un código de verificación válido por 30 minutos."
+        );
         return;
       }
 
-      // Restablecimiento exitoso: limpia campos sensibles y regresa al estado inicial
-      setExito(data?.message || "Contraseña restablecida con éxito. Ya puedes iniciar sesión.");
-      setPaso("solicitar");
-      setRecoveryCode("");
-      setNewPassword("");
+      // Confirma cambio de contraseña y limpia campos sensibles
+      if (data?.step === "password_updated") {
+        setExito(data?.message || "Contraseña actualizada correctamente. Ya puedes iniciar sesión.");
+        setPaso("solicitar");
+        setRecoveryCode("");
+        setNewPassword("");
+        return;
+      }
+
+      setError("Respuesta inesperada del servidor al procesar la solicitud.");
     } catch {
       setError("No fue posible conectar con el servidor. Verifica que el backend esté activo.");
     } finally {
@@ -163,8 +196,8 @@ function RecuperarPassword() {
                     type="text"
                     id="recoveryCode"
                     name="recovery_code"
-                    placeholder="Mínimo 4 caracteres"
-                    minLength={4}
+                    placeholder="Código de 6 dígitos"
+                    maxLength={10}
                     value={recoveryCode}
                     onChange={(e) => setRecoveryCode(e.target.value)}
                     required
@@ -178,7 +211,7 @@ function RecuperarPassword() {
                       type={mostrarPassword ? "text" : "password"}
                       id="newPassword"
                       name="new_password"
-                      placeholder="Entre 8 y 16 caracteres"
+                      placeholder="8 a 16 chars (mayúscula, minúscula y número)"
                       minLength={8}
                       maxLength={16}
                       value={newPassword}
@@ -199,7 +232,11 @@ function RecuperarPassword() {
             )}
 
             <button type="submit" className="sg-submit-btn sg-register-btn" disabled={cargando}>
-              {cargando ? "Procesando..." : paso === "solicitar" ? "Solicitar código" : "Restablecer contraseña"}
+              {cargando
+                ? "Procesando..."
+                : paso === "solicitar"
+                ? "Solicitar código"
+                : "Restablecer contraseña"}
             </button>
 
             {paso === "confirmar" && (
@@ -207,7 +244,13 @@ function RecuperarPassword() {
                 type="button"
                 className="sg-register-text"
                 style={{ background: "none", border: "none", width: "100%", cursor: "pointer" }}
-                onClick={() => { setPaso("solicitar"); setError(""); setExito(""); }}
+                onClick={() => {
+                  setPaso("solicitar");
+                  setRecoveryCode("");
+                  setNewPassword("");
+                  setError("");
+                  setExito("");
+                }}
               >
                 Cambiar correo
               </button>

@@ -8,6 +8,7 @@ import {
 import RutaProtegida from "./modulos/Autenticación&Usuarios/RutaProtegida";
 import Login from "./modulos/Autenticación&Usuarios/Login";
 import Registro from "./modulos/Autenticación&Usuarios/Registro";
+import RecuperarPassword from "./modulos/Autenticación&Usuarios/RecuperarPassword";
 
 function PaginaBase({ titulo }) {
   return (
@@ -34,7 +35,8 @@ function App() {
         {/* RUTAS DE AUTENTICACIÓN SIN NAVBAR NI FOOTER */}
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
-
+        <Route path="/recuperar-password" element={<RecuperarPassword />} />
+        
         {/* ESTRUCTURA GENERAL */}
         <Route element={<Layout />}>
 
