@@ -16,7 +16,8 @@ export default function AdminCategoriasSection() {
     const [error, setError] = useState("");
     const [exito, setExito] = useState("");
 
-    const [mostrarCrear, setMostrarCrear] = useState(false);
+    const [modoForm, setModoForm] = useState(null);
+    const [categoriaEditando, setCategoriaEditando] = useState(null);
     const [form, setForm] = useState(FORM_VACIO);
 
     // [SYS-FR-010] Consultar categorías
@@ -46,8 +47,35 @@ export default function AdminCategoriasSection() {
         cargarCategorias();
     }, [cargarCategorias]);
 
-    // [SYS-FR-008] Registrar categoría
-    const handleCrear = async (e) => {
+    const cerrarFormulario = () => {
+        setModoForm(null);
+        setCategoriaEditando(null);
+        setForm(FORM_VACIO);
+    };
+
+    // [SYS-FR-008] Abrir formulario de registro
+    const abrirCrear = () => {
+        setError("");
+        setExito("");
+        setCategoriaEditando(null);
+        setForm(FORM_VACIO);
+        setModoForm("crear");
+    };
+
+    // [SYS-FR-009] Abrir formulario de actualización
+    const abrirEditar = (cat) => {
+        setError("");
+        setExito("");
+        setCategoriaEditando(cat);
+        setForm({
+            name: cat.name || "",
+            description: cat.description || "",
+        });
+        setModoForm("editar");
+    };
+
+    // [SYS-FR-008 & SYS-FR-009] Guardar creación o actualización
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.name.trim()) {
             setError("El nombre de la categoría es obligatorio.");
@@ -58,13 +86,20 @@ export default function AdminCategoriasSection() {
         setError("");
         setExito("");
         try {
-            await catalogoApi.crearCategoria({
-                name: form.name.trim(),
-                description: form.description.trim() || null,
-            });
-            setExito("Categoría registrada correctamente.");
-            setForm(FORM_VACIO);
-            setMostrarCrear(false);
+            if (modoForm === "crear") {
+                await catalogoApi.crearCategoria({
+                    name: form.name.trim(),
+                    description: form.description.trim() || null,
+                });
+                setExito("Categoría registrada correctamente.");
+            } else if (modoForm === "editar" && categoriaEditando) {
+                await catalogoApi.actualizarCategoria(categoriaEditando.id, {
+                    name: form.name.trim(),
+                    description: form.description.trim() || null,
+                });
+                setExito("Categoría actualizada correctamente.");
+            }
+            cerrarFormulario();
             await cargarCategorias();
         } catch (err) {
             setError(err.message);
@@ -84,12 +119,7 @@ export default function AdminCategoriasSection() {
                         <button
                             type="button"
                             className="cat-btn-admin cat-btn-admin--primary"
-                            onClick={() => {
-                                setError("");
-                                setExito("");
-                                setForm(FORM_VACIO);
-                                setMostrarCrear((prev) => !prev);
-                            }}
+                            onClick={abrirCrear}
                         >
                             <i className="bi bi-plus-circle" />
                             Registrar categoría
@@ -118,14 +148,18 @@ export default function AdminCategoriasSection() {
                 </div>
             </div>
 
-            {mostrarCrear && esAdmin && (
-                <form className="card" style={{ marginBottom: "20px" }} onSubmit={handleCrear}>
+            {modoForm && esAdmin && (
+                <form className="card" style={{ marginBottom: "20px" }} onSubmit={handleSubmit}>
                     <div className="cat-modal-header">
-                        <h3>Registrar categoría</h3>
+                        <h3>
+                            {modoForm === "crear"
+                                ? "Registrar categoría"
+                                : `Actualizar categoría: ${categoriaEditando?.name}`}
+                        </h3>
                         <button
                             type="button"
                             className="cat-modal-close"
-                            onClick={() => setMostrarCrear(false)}
+                            onClick={cerrarFormulario}
                         >
                             <i className="bi bi-x-lg" />
                         </button>
@@ -161,7 +195,7 @@ export default function AdminCategoriasSection() {
                         <button
                             type="button"
                             className="btn-secondary"
-                            onClick={() => setMostrarCrear(false)}
+                            onClick={cerrarFormulario}
                         >
                             Cancelar
                         </button>
@@ -177,16 +211,17 @@ export default function AdminCategoriasSection() {
                             <th>Nombre</th>
                             <th>Descripción</th>
                             <th>Estado</th>
+                            {esAdmin && <th>Acciones</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {cargando ? (
                             <tr>
-                                <td colSpan={4}>Cargando categorías...</td>
+                                <td colSpan={esAdmin ? 5 : 4}>Cargando categorías...</td>
                             </tr>
                         ) : categorias.length === 0 ? (
                             <tr>
-                                <td colSpan={4}>No hay categorías registradas.</td>
+                                <td colSpan={esAdmin ? 5 : 4}>No hay categorías registradas.</td>
                             </tr>
                         ) : (
                             categorias.map((cat) => (
@@ -202,6 +237,18 @@ export default function AdminCategoriasSection() {
                                             {cat.is_active ? "Activa" : "Inactiva"}
                                         </span>
                                     </td>
+                                    {esAdmin && (
+                                        <td style={{ display: "flex", gap: "8px" }}>
+                                            <button
+                                                type="button"
+                                                className="cat-edit-icon-btn"
+                                                title="Actualizar categoría"
+                                                onClick={() => abrirEditar(cat)}
+                                            >
+                                                <i className="bi bi-pencil" />
+                                            </button>
+                                        </td>
+                                    )}
                                 </tr>
                             ))
                         )}
