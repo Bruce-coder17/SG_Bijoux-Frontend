@@ -1,21 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
-import { useCart } from "../Inventario&Carrito/carrito";
-import { catalogoApi } from "./catalogoApi";
-import "./catalogo.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCart } from "./carrito";
+import { obtenerSesionActual } from "../Autenticación&Usuarios/roles";
+import { catalogoApi } from "../Productos&Categorías/catalogoApi";
+import "../Productos&Categorías/catalogo.css";
 
 function formatCOP(value) {
   return `$${Number(value || 0).toLocaleString("es-CO")}`;
 }
 
 export default function CatalogoPage() {
-  const { addToCart } = useCart();
+  const { addToCart, showToast } = useCart();
+  const sesion = obtenerSesionActual();
+  const esAdmin = sesion?.rol === "admin";
 
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  // Filtros dinámicos (SYS-FR-012 / SYS-FR-036)
+  // Filtros dinámicos
   const [busqueda, setBusqueda] = useState("");
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [lineaFiltro, setLineaFiltro] = useState("");
@@ -23,33 +26,32 @@ export default function CatalogoPage() {
   const [tamanoFiltro, setTamanoFiltro] = useState("");
   const [orden, setOrden] = useState("defecto");
 
-  // Modal de detalle al oprimir un producto
+  // Modal de detalle (Cliente) y Modal de edición (Admin)
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
+  const [productoEditando, setProductoEditando] = useState(null);
+  const [formEdit, setFormEdit] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const cargarCatalogo = useCallback(async () => {
+    setCargando(true);
+    setError("");
+    try {
+      const [prods, cats] = await Promise.all([
+        catalogoApi.listarProductos({ incluirInactivos: esAdmin }),
+        catalogoApi.listarCategorias({ isActive: true }),
+      ]);
+      setProductos(Array.isArray(prods) ? prods : []);
+      setCategorias(Array.isArray(cats) ? cats : []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCargando(false);
+    }
+  }, [esAdmin]);
 
   useEffect(() => {
-    let activo = true;
-    async function cargar() {
-      setCargando(true);
-      setError("");
-      try {
-        const [prods, cats] = await Promise.all([
-          catalogoApi.listarProductos(),
-          catalogoApi.listarCategorias({ isActive: true }),
-        ]);
-        if (!activo) return;
-        setProductos(Array.isArray(prods) ? prods : []);
-        setCategorias(Array.isArray(cats) ? cats : []);
-      } catch (err) {
-        if (activo) setError(err.message);
-      } finally {
-        if (activo) setCargando(false);
-      }
-    }
-    cargar();
-    return () => {
-      activo = false;
-    };
-  }, []);
+    cargarCatalogo();
+  }, [cargarCatalogo]);
 
   const opciones = useMemo(() => {
     const unicos = (campo) =>
@@ -90,10 +92,55 @@ export default function CatalogoPage() {
 
   const abrirDetalle = async (producto) => {
     try {
-      const detalle = await catalogoApi.obtenerProducto(producto.id);
+      const detalle = await catalogoApi.obtenerProducto(producto.id, esAdmin);
       setProductoSeleccionado(detalle);
     } catch {
       setProductoSeleccionado(producto);
+    }
+  };
+
+  const abrirModalEdicion = (producto) => {
+    setProductoEditando(producto);
+    setFormEdit({
+      name: producto.name || "",
+      price: producto.price ?? "",
+      stock: producto.stock ?? 0,
+      category_id: producto.category_id ?? "",
+      line: producto.line || "",
+      color: producto.color || "",
+      size: producto.size || "",
+      image_url: producto.image_url || "",
+      description: producto.description || "",
+      is_active: Boolean(producto.is_active),
+    });
+  };
+
+  const handleGuardarEdicion = async (e) => {
+    e.preventDefault();
+    if (!productoEditando || !formEdit) return;
+    setGuardando(true);
+    setError("");
+    try {
+      await catalogoApi.actualizarProducto(productoEditando.id, {
+        name: formEdit.name.trim(),
+        price: Number(formEdit.price),
+        stock: Number(formEdit.stock),
+        category_id: Number(formEdit.category_id),
+        line: formEdit.line.trim() || null,
+        color: formEdit.color.trim() || null,
+        size: formEdit.size.trim() || null,
+        image_url: formEdit.image_url.trim() || null,
+        description: formEdit.description.trim() || null,
+        is_active: Boolean(formEdit.is_active),
+      });
+      setProductoEditando(null);
+      setFormEdit(null);
+      showToast("Producto actualizado correctamente", "success");
+      await cargarCatalogo();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -243,25 +290,35 @@ export default function CatalogoPage() {
 
                   <div className="cat-card-price">{formatCOP(producto.price)}</div>
 
-                  <button
-                    type="button"
-                    className="cat-btn-cart"
-                    disabled={!disponible}
-                    onClick={() =>
-                      addToCart({
-                        id: producto.id,
-                        name: producto.name,
-                        color: producto.color,
-                        price: producto.price,
-                        image: producto.image_url,
-                        stock: producto.stock,
-                        isActive: producto.is_active,
-                      })
-                    }
-                  >
-                    <i className="bi bi-cart3" />
-                    Agregar al carrito
-                  </button>
+                  {esAdmin ? (
+                    <button
+                      type="button"
+                      className="cat-btn-edit"
+                      onClick={() => abrirModalEdicion(producto)}
+                    >
+                      Editar Producto
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cat-btn-cart"
+                      disabled={!disponible}
+                      onClick={() =>
+                        addToCart({
+                          id: producto.id,
+                          name: producto.name,
+                          color: producto.color,
+                          price: producto.price,
+                          image: producto.image_url,
+                          stock: producto.stock,
+                          isActive: producto.is_active,
+                        })
+                      }
+                    >
+                      <i className="bi bi-cart3" />
+                      Agregar al carrito
+                    </button>
+                  )}
                 </div>
               </article>
             );
@@ -269,7 +326,7 @@ export default function CatalogoPage() {
         </div>
       )}
 
-      {/* Modal de detalle completo del producto según el MR */}
+      {/* Modal de detalle (Cliente / Visitante) */}
       {productoSeleccionado && (
         <div
           className="cat-modal-backdrop"
@@ -290,10 +347,7 @@ export default function CatalogoPage() {
             <div className="cat-detail-grid">
               <div className="cat-image-placeholder">
                 <img
-                  src={
-                    productoSeleccionado.image_url ||
-                    "/img/elementos/productos.png"
-                  }
+                  src={productoSeleccionado.image_url || "/img/elementos/productos.png"}
                   alt={productoSeleccionado.name}
                 />
               </div>
@@ -302,9 +356,7 @@ export default function CatalogoPage() {
                 <div className="cat-field-row">
                   <div>
                     <span className="cat-field-label">Código (SKU)</span>
-                    <span className="cat-field-value">
-                      {productoSeleccionado.sku}
-                    </span>
+                    <span className="cat-field-value">{productoSeleccionado.sku}</span>
                   </div>
                 </div>
                 <div className="cat-field-row">
@@ -359,12 +411,187 @@ export default function CatalogoPage() {
                 <div style={{ marginTop: "12px" }}>
                   <span className="cat-field-label">Descripción</span>
                   <p style={{ fontSize: "var(--font-sm)" }}>
-                    {productoSeleccionado.description ||
-                      "Sin descripción adicional."}
+                    {productoSeleccionado.description || "Sin descripción adicional."}
                   </p>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Editar Producto (Admin) */}
+      {productoEditando && formEdit && (
+        <div
+          className="cat-modal-backdrop"
+          onClick={() => setProductoEditando(null)}
+        >
+          <div
+            className="cat-modal"
+            style={{ maxWidth: "520px" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="cat-modal-header">
+              <h2>Editar Producto</h2>
+              <button
+                type="button"
+                className="cat-modal-close"
+                onClick={() => setProductoEditando(null)}
+              >
+                <i className="bi bi-x-lg" />
+              </button>
+            </div>
+
+            <form onSubmit={handleGuardarEdicion}>
+              <div className="form-group">
+                <label>Nombre del producto</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  required
+                  value={formEdit.name}
+                  onChange={(e) => setFormEdit({ ...formEdit, name: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div className="form-group">
+                  <label>Precio ($)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    className="form-control"
+                    required
+                    value={formEdit.price}
+                    onChange={(e) => setFormEdit({ ...formEdit, price: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Stock</label>
+                  <input
+                    type="number"
+                    min="0"
+                    className="form-control"
+                    required
+                    value={formEdit.stock}
+                    onChange={(e) => setFormEdit({ ...formEdit, stock: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div className="form-group">
+                  <label>Categoría</label>
+                  <select
+                    className="form-control"
+                    required
+                    value={formEdit.category_id}
+                    onChange={(e) =>
+                      setFormEdit({ ...formEdit, category_id: e.target.value })
+                    }
+                  >
+                    {categorias.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Línea</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={formEdit.line}
+                    onChange={(e) => setFormEdit({ ...formEdit, line: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div className="form-group">
+                  <label>Color</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={formEdit.color}
+                    onChange={(e) => setFormEdit({ ...formEdit, color: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Tamaño</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={formEdit.size}
+                    onChange={(e) => setFormEdit({ ...formEdit, size: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>URL de la imagen</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={formEdit.image_url}
+                  onChange={(e) =>
+                    setFormEdit({ ...formEdit, image_url: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Descripción</label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  value={formEdit.description}
+                  onChange={(e) =>
+                    setFormEdit({ ...formEdit, description: e.target.value })
+                  }
+                />
+              </div>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  margin: "12px 0 18px",
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={formEdit.is_active}
+                  onChange={(e) =>
+                    setFormEdit({ ...formEdit, is_active: e.target.checked })
+                  }
+                  style={{ accentColor: "var(--primary)" }}
+                />
+                <span>Producto disponible</span>
+              </label>
+
+              <div style={{ display: "flex", gap: "12px" }}>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  style={{ flex: 1 }}
+                  disabled={guardando}
+                >
+                  {guardando ? "Guardando..." : "Guardar Cambios"}
+                </button>
+                <button
+                  type="button"
+                  className="cat-btn-edit"
+                  style={{ flex: 1, marginTop: 0 }}
+                  onClick={() => setProductoEditando(null)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

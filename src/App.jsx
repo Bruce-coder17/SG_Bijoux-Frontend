@@ -11,7 +11,7 @@ import RecuperarPassword from "./modulos/Autenticación&Usuarios/RecuperarPasswo
 import GestionUsuarios from "./modulos/GestionUsuarios/GestionUsuarios";
 import HistorialCompras from "./modulos/Comprobantes&Postventa/components/HistorialCompras";
 import RegistrarPqrs from "./modulos/Comprobantes&Postventa/components/RegistrarPqrs";
-import CatalogoPage from "./modulos/Productos&Categorías/CatalogoPage";
+import CatalogoPage from "./modulos/Inventario&Carrito/CatalogoPage";
 import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage";
 
 function PaginaBase({ titulo }) {
