@@ -1,11 +1,29 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const STORAGE_KEY = "sg_bijoux_cart_v1";
 const CartContext = createContext(null);
 
 function formatPrice(value) {
-  return `$${Number(value || 0)}`;
+  return `$${Number(value || 0).toLocaleString("es-CO")}`;
+}
+
+function mapearItemsBackend(backendItems = [], prevItems = []) {
+  return backendItems.map((it) => {
+    const prevMatch = prevItems.find((p) => p.productId === it.product_id);
+    return {
+      cartItemId: it.id,
+      productId: it.product_id,
+      name: it.name,
+      color: prevMatch?.color || "",
+      price: Number(it.unit_price || 0),
+      image: it.image_url || "/img/elementos/productos.png",
+      stock: Number(it.stock_available ?? 0),
+      quantity: Number(it.quantity || 1),
+      selected: Boolean(it.selected),
+    };
+  });
 }
 
 export function CartProvider({ children }) {
@@ -27,6 +45,29 @@ export function CartProvider({ children }) {
     }
   }, [items]);
 
+  // Cargar carrito desde el backend si el usuario tiene sesión activa
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (!token) return;
+
+    fetch(`${API_BASE_URL}/api/v1/carrito`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          localStorage.removeItem("access_token");
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((data) => {
+        if (data?.items) {
+          setItems((prev) => mapearItemsBackend(data.items, prev));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const showToast = (message, type = "success") => {
     setToast({ message, type });
   };
@@ -45,26 +86,24 @@ export function CartProvider({ children }) {
     }
 
     const productId = product.id ?? product.productId;
-    let added = false;
+    const existing = items.find((it) => it.productId === productId);
+    const currentQty = existing ? Number(existing.quantity) : 0;
+    const nextQty = currentQty + Number(qtyToAdd);
+
+    if (nextQty > maxStock) {
+      showToast(
+        `Solo hay ${maxStock} unidad(es) disponible(s) en inventario.`,
+        "error"
+      );
+      return false;
+    }
 
     setItems((prev) => {
-      const existing = prev.find((it) => it.productId === productId);
-      const currentQty = existing ? Number(existing.quantity) : 0;
-      const nextQty = currentQty + Number(qtyToAdd);
-
-      if (nextQty > maxStock) {
-        showToast(
-          `Solo hay ${maxStock} unidad(es) disponible(s) en inventario.`,
-          "error"
-        );
-        return prev;
-      }
-
-      added = true;
-      if (existing) {
+      const match = prev.find((it) => it.productId === productId);
+      if (match) {
         return prev.map((it) =>
           it.productId === productId
-            ? { ...it, quantity: nextQty, stock: maxStock, selected: true }
+            ? { ...it, quantity: Number(it.quantity) + Number(qtyToAdd), stock: maxStock, selected: true }
             : it
         );
       }
@@ -78,16 +117,37 @@ export function CartProvider({ children }) {
           price: Number(product.price || 0),
           image: product.image || "/img/elementos/productos.png",
           stock: maxStock,
-          quantity: nextQty,
+          quantity: Number(qtyToAdd),
           selected: true,
         },
       ];
     });
 
-    if (added) {
-      showToast("Producto agregado al carrito", "success");
+    showToast("Producto agregado al carrito", "success");
+
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      fetch(`${API_BASE_URL}/api/v1/carrito/items`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          product_id: productId,
+          quantity: Number(qtyToAdd),
+        }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.items) {
+            setItems((prev) => mapearItemsBackend(data.items, prev));
+          }
+        })
+        .catch(() => {});
     }
-    return added;
+
+    return true;
   };
 
   // SYS-FR-017: Modificar cantidad respetando stock máximo y mínimo de 1
@@ -95,34 +155,89 @@ export function CartProvider({ children }) {
     const qty = Number(nextQuantity);
     if (Number.isNaN(qty) || qty < 1) return;
 
+    const target = items.find((it) => it.productId === productId);
+    if (!target) return;
+
+    const limit = Number(target.stock ?? qty);
+    if (qty > limit) {
+      showToast(
+        `No puedes superar las ${limit} unidad(es) disponibles.`,
+        "error"
+      );
+      return;
+    }
+
     setItems((prev) =>
-      prev.map((it) => {
-        if (it.productId !== productId) return it;
-        const limit = Number(it.stock ?? qty);
-        if (qty > limit) {
-          showToast(
-            `No puedes superar las ${limit} unidad(es) disponibles.`,
-            "error"
-          );
-          return it;
-        }
-        return { ...it, quantity: qty };
-      })
+      prev.map((it) =>
+        it.productId === productId ? { ...it, quantity: qty } : it
+      )
     );
+
+    const token = localStorage.getItem("access_token");
+    if (token && target.cartItemId) {
+      fetch(`${API_BASE_URL}/api/v1/carrito/items/${target.cartItemId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ quantity: qty }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.items) {
+            setItems((prev) => mapearItemsBackend(data.items, prev));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   // SYS-FR-017: Seleccionar o deseleccionar un ítem
   const toggleItemSelection = (productId) => {
+    const target = items.find((it) => it.productId === productId);
+    if (!target) return;
+    const nextSelected = !target.selected;
+
     setItems((prev) =>
       prev.map((it) =>
-        it.productId === productId ? { ...it, selected: !it.selected } : it
+        it.productId === productId ? { ...it, selected: nextSelected } : it
       )
     );
+
+    const token = localStorage.getItem("access_token");
+    if (token && target.cartItemId) {
+      fetch(`${API_BASE_URL}/api/v1/carrito/items/${target.cartItemId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ selected: nextSelected }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.items) {
+            setItems((prev) => mapearItemsBackend(data.items, prev));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   // SYS-FR-017: Eliminar producto del carrito
   const removeItem = (productId) => {
+    const target = items.find((it) => it.productId === productId);
+
     setItems((prev) => prev.filter((it) => it.productId !== productId));
+
+    const token = localStorage.getItem("access_token");
+    if (token && target?.cartItemId) {
+      fetch(`${API_BASE_URL}/api/v1/carrito/items/${target.cartItemId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
   };
 
   const totalCartUnits = useMemo(
