@@ -12,15 +12,17 @@ export const RUTAS_PUBLICAS = [
 
 // Rutas permitidas por rol (alineadas con App.jsx y con los roles del sistema)
 export const PERMISOS_POR_ROL = {
-  admin: [
-    "/",
-    "/catalogo",
-    "/nosotros",
-    "/usuarios",
-    "/inventario",
-    "/reportes",
-    "/perfil",
-  ],
+admin: [
+  "/",
+  "/catalogo",
+  "/nosotros",
+  "/usuarios",
+  "/inventario",
+  "/gestion-productos",
+  "/gestion-categorias",
+  "/reportes",
+  "/perfil",
+],
   vendedor: [
     "/",
     "/catalogo",
