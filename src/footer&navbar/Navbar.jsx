@@ -116,11 +116,14 @@ export default function Navbar({ avatarSrc = "/img/elementos/user.png" }) {
 
                     {rolActual === "admin" && (
                       <>
-                        <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/usuarios")} >
+                        <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/usuarios")}>
                           Gestión de usuarios
                         </button>
-                        <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/inventario")} >
-                          Inventario
+                        <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/gestion-productos")}>
+                          Gestionar productos
+                        </button>
+                        <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/gestion-categorias")}>
+                          Gestionar categorías
                         </button>
                       </>
                     )}

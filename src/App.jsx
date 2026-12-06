@@ -4,6 +4,7 @@ import {
   CartProvider,
   CarritoPage,
 } from "./modulos/Inventario&Carrito/carrito";
+
 import RutaProtegida from "./modulos/Autenticación&Usuarios/RutaProtegida";
 import Login from "./modulos/Autenticación&Usuarios/Login";
 import Registro from "./modulos/Autenticación&Usuarios/Registro";
@@ -13,6 +14,9 @@ import HistorialCompras from "./modulos/Comprobantes&Postventa/components/Histor
 import RegistrarPqrs from "./modulos/Comprobantes&Postventa/components/RegistrarPqrs";
 import CatalogoPage from "./modulos/Inventario&Carrito/CatalogoPage";
 import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage";
+import GestionProductosPage from "./modulos/Inventario&Carrito/GestionProductosPage";
+import GestionCategoriasPage from "./modulos/Inventario&Carrito/GestionCategoriasPage";
+
 
 function PaginaBase({ titulo }) {
   return (
@@ -55,6 +59,12 @@ function App() {
           } />
           <Route path="/inventario" element={
               <RutaProtegida> <AdminCatalogoPage /> </RutaProtegida>
+            } />
+          <Route path="/gestion-productos" element={
+              <RutaProtegida> <GestionProductosPage /> </RutaProtegida>
+            } />
+          <Route path="/gestion-categorias" element={
+              <RutaProtegida> <GestionCategoriasPage /> </RutaProtegida>
             } />
           <Route path="/reportes" element={
               <RutaProtegida> <PaginaBase titulo="Reportes" /> </RutaProtegida>
