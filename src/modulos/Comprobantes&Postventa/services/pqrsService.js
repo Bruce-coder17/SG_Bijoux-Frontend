@@ -1,25 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-
-async function parsearErrorHttp(respuesta, mensajePorDefecto) {
-  let detalle = mensajePorDefecto;
-  try {
-    const data = await respuesta.json();
-    if (data?.detail) {
-      detalle =
-        typeof data.detail === "string"
-          ? data.detail
-          : Array.isArray(data.detail)
-          ? data.detail.map((d) => d.msg || JSON.stringify(d)).join(" | ")
-          : JSON.stringify(data.detail);
-    }
-  } catch {
-    // Mantiene el mensaje por defecto si la respuesta no es JSON
-  }
-
-  const error = new Error(detalle);
-  error.status = respuesta.status;
-  return error;
-}
+// Servicio de PQRS usando el cliente centralizado Axios en src/services/api.js.
+import api from "../../../services/api";
 
 export async function registrarPqrs({ tipo, asunto, descripcion, order_id }) {
   const token = localStorage.getItem("access_token");
@@ -40,23 +20,15 @@ export async function registrarPqrs({ tipo, asunto, descripcion, order_id }) {
     body.order_id = Number(order_id);
   }
 
-  const respuesta = await fetch(`${API_BASE_URL}/api/v1/pqrs`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(body),
-  });
-
-  if (!respuesta.ok) {
-    throw await parsearErrorHttp(
-      respuesta,
-      "No se pudo registrar la PQRS."
-    );
+  try {
+    // baseURL ya apunta a .../api/v1 y el interceptor envía el Bearer token automáticamente
+    const respuesta = await api.post("/pqrs", body);
+    return respuesta.data;
+  } catch (err) {
+    const error = new Error(err?.message || "No se pudo registrar la PQRS.");
+    error.status = err?.response?.status ?? err?.status;
+    throw error;
   }
-
-  return respuesta.json();
 }
 
 export async function listarMisPqrs() {
@@ -68,21 +40,15 @@ export async function listarMisPqrs() {
     throw error;
   }
 
-  const respuesta = await fetch(`${API_BASE_URL}/api/v1/pqrs`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!respuesta.ok) {
-    throw await parsearErrorHttp(
-      respuesta,
-      "No se pudieron consultar tus PQRS."
+  try {
+    const respuesta = await api.get("/pqrs");
+    const data = respuesta.data;
+    return Array.isArray(data) ? data : data?.items || data?.pqrs || [];
+  } catch (err) {
+    const error = new Error(
+      err?.message || "No se pudieron consultar tus PQRS."
     );
+    error.status = err?.response?.status ?? err?.status;
+    throw error;
   }
-
-  const data = await respuesta.json();
-  return Array.isArray(data) ? data : data.items || data.pqrs || [];
 }

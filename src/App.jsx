@@ -5,6 +5,7 @@ import {
   CarritoPage,
 } from "./modulos/Inventario&Carrito/carrito";
 
+import HomePage from "./modulos/Autenticación&Usuarios/HomePage";
 import RutaProtegida from "./modulos/Autenticación&Usuarios/RutaProtegida";
 import Login from "./modulos/Autenticación&Usuarios/Login";
 import Registro from "./modulos/Autenticación&Usuarios/Registro";
@@ -49,7 +50,7 @@ function App() {
         <Route element={<Layout />}>
 
           {/* PAGINAS PRINCIPALES (PÚBLICAS) */}
-          <Route path="/" element={<PaginaBase titulo="Inicio" />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/catalogo" element={<CatalogoPage />} />
           <Route path="/nosotros" element={<PaginaBase titulo="Sobre Nosotros" />} />
 
