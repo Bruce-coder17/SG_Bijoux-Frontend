@@ -1,12 +1,10 @@
-// Pantalla de inicio de sesión (SYS-FR-002 / E-002) preparada para conectar con POST /api/v1/auth/login.
+// Pantalla de inicio de sesión (SYS-FR-002 / E-002) conectada a POST /api/v1/auth/login mediante src/services/api.js.
 
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import api from "../../services/api";
 import { RUTA_INICIO_POR_ROL, normalizarRol } from "./roles";
 import "./Login.css";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 /**
  * Decodifica el payload de un token JWT sin librerías externas.
@@ -89,33 +87,17 @@ function Login() {
     setCargando(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: correoLimpio,
-          password,
-        }),
+      // baseURL ya apunta a .../api/v1 en src/services/api.js, por eso solo se pasa "/auth/login"
+      const response = await api.post("/auth/login", {
+        email: correoLimpio,
+        password,
       });
 
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const mensajeError =
-          typeof data?.detail === "string"
-            ? data.detail
-            : "Correo electrónico o contraseña incorrectos.";
-        setError(mensajeError);
-        setCargando(false);
-        return;
-      }
-
+      const data = response.data || {};
       const accessToken = data?.access_token;
+
       if (!accessToken) {
         setError("No se recibió un token de acceso válido del servidor.");
-        setCargando(false);
         return;
       }
 
@@ -138,9 +120,10 @@ function Login() {
 
       const destino = rutaPrevia || RUTA_INICIO_POR_ROL[rolNormalizado] || "/";
       navigate(destino, { replace: true });
-    } catch {
+    } catch (err) {
       setError(
-        "No fue posible conectar con el servidor. Verifica que el backend esté activo."
+        err?.message ||
+          "No fue posible conectar con el servidor. Verifica que el backend esté activo."
       );
     } finally {
       setCargando(false);

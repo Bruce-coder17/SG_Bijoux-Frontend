@@ -3,18 +3,8 @@
 // Paso 2: envía correo + código de un solo uso + nueva contraseña (8-16 chars, mayúscula, minúscula y número).
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import api from "../../services/api";
 import "./Login.css";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-
-// Extrae mensajes legibles desde respuestas de error de FastAPI (string o detalle 422).
-function extraerMensajeError(data) {
-  if (typeof data?.detail === "string") return data.detail;
-  if (Array.isArray(data?.detail) && data.detail.length > 0) {
-    return data.detail.map((item) => item.msg || "Dato inválido").join(" | ");
-  }
-  return "No fue posible procesar la recuperación de contraseña.";
-}
 
 // Valida la política de contraseña definida en RN-01 (8 a 16 caracteres, mayúscula, minúscula y número).
 function validarNuevaPassword(password) {
@@ -102,18 +92,9 @@ function RecuperarPassword() {
           };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/auth/password-recovery`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        setError(extraerMensajeError(data));
-        return;
-      }
+      // baseURL ya incluye /api/v1 en src/services/api.js
+      const response = await api.post("/auth/password-recovery", payload);
+      const data = response.data || {};
 
       // Avanza al Paso 2 cuando el backend confirma envío de verificación
       if (paso === "solicitar" && data?.step === "verification_sent") {
@@ -135,8 +116,11 @@ function RecuperarPassword() {
       }
 
       setError("Respuesta inesperada del servidor al procesar la solicitud.");
-    } catch {
-      setError("No fue posible conectar con el servidor. Verifica que el backend esté activo.");
+    } catch (err) {
+      setError(
+        err?.message ||
+          "No fue posible procesar la recuperación de contraseña."
+      );
     } finally {
       setCargando(false);
     }

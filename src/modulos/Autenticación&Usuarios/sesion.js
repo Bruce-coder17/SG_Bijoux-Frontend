@@ -1,7 +1,7 @@
 // Utilidad centralizada para cerrar sesión en SG Bijoux (SYS-FR-034 / E-004).
-// Limpia los datos locales de sesión y notifica al backend si está disponible sin bloquear el cierre.
+// Limpia los datos locales de sesión y notifica al backend mediante src/services/api.js sin bloquear el cierre.
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+import api from "../../services/api";
 
 // Elimina token y datos de sesión almacenados en el navegador.
 export function limpiarSesionLocal() {
@@ -15,14 +15,8 @@ export async function cerrarSesion({ navigate, redirectTo = "/login" } = {}) {
 
   if (token) {
     try {
-      // Si el backend está caído o cambió de ruta, el catch evita que se quede colgado.
-      await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      // baseURL ya incluye /api/v1 y el interceptor adjunta el Bearer token automáticamente
+      await api.post("/auth/logout");
     } catch {
       // Ignoramos errores de red/backend para garantizar que el usuario siempre pueda salir en el frontend.
     }

@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+// Servicio de compras y comprobantes usando el cliente centralizado Axios en src/services/api.js.
+import api from "../../../services/api";
 
 function normalizarOrder(raw) {
   const items = Array.isArray(raw.items)
@@ -53,42 +54,24 @@ export async function obtenerMisCompras({
     throw error;
   }
 
-  const params = new URLSearchParams();
-  if (fechaInicio) params.append("fecha_inicio", fechaInicio);
-  if (fechaFin) params.append("fecha_fin", fechaFin);
+  // Construye los parámetros de consulta para /api/v1/compras/mias (baseURL ya incluye /api/v1)
+  const params = {};
+  if (fechaInicio) params.fecha_inicio = fechaInicio;
+  if (fechaFin) params.fecha_fin = fechaFin;
   if (estado && estado !== "TODOS") {
-    params.append("estado", estado);
+    params.estado = estado;
   }
 
-  const query = params.toString() ? `?${params.toString()}` : "";
-  const respuesta = await fetch(`${API_BASE_URL}/api/v1/compras/mias${query}`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!respuesta.ok) {
-    let detalle = "No se pudo consultar el historial de compras.";
-    try {
-      const errData = await respuesta.json();
-      if (errData?.detail) {
-        detalle =
-          typeof errData.detail === "string"
-            ? errData.detail
-            : JSON.stringify(errData.detail);
-      }
-    } catch {
-      // Mantiene el mensaje por defecto si el cuerpo no es JSON
-    }
-
-    const error = new Error(detalle);
-    error.status = respuesta.status;
+  try {
+    const respuesta = await api.get("/compras/mias", { params });
+    const data = respuesta.data;
+    const lista = Array.isArray(data) ? data : data?.compras || data?.items || [];
+    return lista.map(normalizarOrder);
+  } catch (err) {
+    const error = new Error(
+      err?.message || "No se pudo consultar el historial de compras."
+    );
+    error.status = err?.response?.status ?? err?.status;
     throw error;
   }
-
-  const data = await respuesta.json();
-  const lista = Array.isArray(data) ? data : data.compras || data.items || [];
-  return lista.map(normalizarOrder);
 }

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+// Cliente centralizado con Axios y baseURL .../api/v1
+import api from "../../services/api";
 import { catalogoApi } from "../Productos&Categorías/catalogoApi";
 import { useCart } from "./carrito";
 import "../Productos&Categorías/catalogo.css";
 import "./gestion.css";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const LINEAS_OPCIONES = [
   "Naturaleza",
@@ -176,19 +176,12 @@ export default function GestionProductosPage() {
     if (!window.confirm(`¿Eliminar "${prod.name}"?`)) return;
     setError("");
     try {
-      const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/api/v1/inventario/productos/${prod.id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || "No se pudo eliminar el producto.");
-      }
+      // baseURL ya incluye /api/v1 y el interceptor envía el Bearer token automáticamente
+      await api.delete(`/inventario/productos/${prod.id}`);
       showToast("Producto eliminado", "success");
       await cargarDatos();
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "No se pudo eliminar el producto.");
     }
   };
 

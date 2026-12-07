@@ -1,8 +1,7 @@
-// Módulo 6 - Gestión de Usuarios (SG Bijoux)
+// Módulo 6 - Gestión de Usuarios (SG Bijoux) conectado a /api/v1/users mediante src/services/api.js.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../../services/api";
 import "./GestionUsuarios.css";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const FORM_INICIAL = {
   per_nombre: "",
@@ -12,30 +11,6 @@ const FORM_INICIAL = {
   password: "",
   role_name: "CLIENTE",
 };
-
-// Helper único para peticiones autenticadas a la API
-async function apiFetch(path, options = {}) {
-  const token = localStorage.getItem("access_token");
-  if (!token) throw new Error("No hay sesión activa. Inicia sesión nuevamente.");
-
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detalle = Array.isArray(data?.detail)
-      ? data.detail.map((d) => d.msg).join(" | ")
-      : data?.detail;
-    throw new Error(detalle || "Error en la solicitud.");
-  }
-  return data;
-}
 
 function validarPassword(password) {
   if (password.length < 8 || password.length > 16) return "La contraseña debe tener entre 8 y 16 caracteres.";
@@ -68,15 +43,16 @@ function GestionUsuarios() {
   const [usuarioActivo, setUsuarioActivo] = useState(null);
   const [form, setForm] = useState(FORM_INICIAL);
 
-  // Listar usuarios (GET /api/v1/users)
+  // Listar usuarios (GET /api/v1/users -> baseURL ya incluye /api/v1)
   const cargarUsuarios = useCallback(async () => {
     setCargando(true);
     setError("");
     try {
-      const data = await apiFetch("/api/v1/users?limit=100");
+      const response = await api.get("/users", { params: { limit: 100 } });
+      const data = response.data;
       setUsuarios(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "Error al cargar usuarios.");
     } finally {
       setCargando(false);
     }
@@ -144,10 +120,10 @@ function GestionUsuarios() {
     setModal("ver");
     setUsuarioActivo({ id_usuario: id });
     try {
-      const data = await apiFetch(`/api/v1/users/${id}`);
-      setUsuarioActivo(data);
+      const response = await api.get(`/users/${id}`);
+      setUsuarioActivo(response.data);
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "No se pudo consultar el detalle del usuario.");
     }
   };
 
@@ -185,17 +161,13 @@ function GestionUsuarios() {
     setGuardando(true);
     try {
       if (modal === "crear") {
-        const creado = await apiFetch("/api/v1/users", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
+        const response = await api.post("/users", payload);
+        const creado = response.data;
         setUsuarios((prev) => [creado, ...prev]);
         setExito(`Usuario "${creado.user_name}" creado.`);
       } else {
-        const actualizado = await apiFetch(`/api/v1/users/${usuarioActivo.id_usuario}`, {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        });
+        const response = await api.patch(`/users/${usuarioActivo.id_usuario}`, payload);
+        const actualizado = response.data;
         setUsuarios((prev) =>
           prev.map((u) => (u.id_usuario === usuarioActivo.id_usuario ? actualizado : u))
         );
@@ -203,7 +175,7 @@ function GestionUsuarios() {
       }
       cerrarModal();
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "No se pudo guardar la información del usuario.");
     } finally {
       setGuardando(false);
     }
@@ -215,16 +187,16 @@ function GestionUsuarios() {
     setExito("");
     const nuevoEstado = !usuario.is_active;
     try {
-      const actualizado = await apiFetch(`/api/v1/users/${usuario.id_usuario}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ is_active: nuevoEstado }),
+      const response = await api.patch(`/users/${usuario.id_usuario}/status`, {
+        is_active: nuevoEstado,
       });
+      const actualizado = response.data;
       setUsuarios((prev) =>
         prev.map((u) => (u.id_usuario === usuario.id_usuario ? actualizado : u))
       );
       setExito(`Usuario "${actualizado.user_name}" ${nuevoEstado ? "activado" : "suspendido"}.`);
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "No se pudo actualizar el estado del usuario.");
     }
   };
 

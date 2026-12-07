@@ -1,11 +1,9 @@
-// Pantalla de registro de cliente (SYS-FR-001 / E-001) conectada a POST /api/v1/auth/register.
+// Pantalla de registro de cliente (SYS-FR-001 / E-001) conectada a POST /api/v1/auth/register mediante src/services/api.js.
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import api from "../../services/api";
 import "./Login.css";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function IconoOjo({ visible }) {
   if (visible) {
@@ -28,23 +26,6 @@ function IconoOjo({ visible }) {
       <circle cx="12" cy="12" r="3" />
     </svg>
   );
-}
-
-function extraerMensajeError(data) {
-  if (typeof data?.detail === "string") {
-    return data.detail;
-  }
-
-  if (Array.isArray(data?.detail) && data.detail.length > 0) {
-    return data.detail
-      .map((item) => {
-        const campo = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
-        return campo ? `${campo}: ${item.msg}` : item.msg;
-      })
-      .join(" | ");
-  }
-
-  return "No fue posible completar el registro. Verifica los datos ingresados.";
 }
 
 function Registro() {
@@ -106,27 +87,16 @@ function Registro() {
     setCargando(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          full_name: fullNameLimpio,
-          email: correoLimpio,
-          password,
-          phone: telefonoLimpio,
-          address: direccionLimpia,
-        }),
+      // baseURL ya incluye /api/v1 en src/services/api.js
+      const response = await api.post("/auth/register", {
+        full_name: fullNameLimpio,
+        email: correoLimpio,
+        password,
+        phone: telefonoLimpio,
+        address: direccionLimpia,
       });
 
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        setError(extraerMensajeError(data));
-        setCargando(false);
-        return;
-      }
+      const data = response.data || {};
 
       setExito(
         data?.message ||
@@ -136,9 +106,10 @@ function Registro() {
       setTimeout(() => {
         navigate("/login", { replace: true });
       }, 1200);
-    } catch {
+    } catch (err) {
       setError(
-        "No fue posible conectar con el servidor. Verifica que el backend esté activo."
+        err?.message ||
+          "No fue posible completar el registro. Verifica los datos ingresados."
       );
     } finally {
       setCargando(false);

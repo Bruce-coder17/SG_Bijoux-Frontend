@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+// Servicio de información institucional de la empresa (SYS-FR-035) usando src/services/api.js.
+import api from "../../../services/api";
 
 export const INFO_EMPRESA_POR_DEFECTO = {
   sobreNosotros: {
@@ -161,33 +162,17 @@ export function validarFormularioSobreNosotros(formData) {
 }
 
 export async function obtenerInformacionEmpresa() {
-  const respuesta = await fetch(`${API_BASE_URL}/api/v1/empresa`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
-
-  if (!respuesta.ok) {
-    let detalle = "No se pudo cargar la información de la empresa.";
-    try {
-      const errData = await respuesta.json();
-      if (errData?.detail) {
-        detalle =
-          typeof errData.detail === "string"
-            ? errData.detail
-            : JSON.stringify(errData.detail);
-      }
-    } catch {
-      // Mantiene mensaje por defecto
-    }
-    const error = new Error(detalle);
-    error.status = respuesta.status;
+  try {
+    // baseURL ya apunta a .../api/v1 en src/services/api.js
+    const respuesta = await api.get("/empresa");
+    return normalizarInfoEmpresa(respuesta.data);
+  } catch (err) {
+    const error = new Error(
+      err?.message || "No se pudo cargar la información de la empresa."
+    );
+    error.status = err?.response?.status ?? err?.status;
     throw error;
   }
-
-  const data = await respuesta.json();
-  return normalizarInfoEmpresa(data);
 }
 
 export async function actualizarSobreNosotros(infoCompletaActual, formData) {
@@ -229,33 +214,15 @@ export async function actualizarSobreNosotros(infoCompletaActual, formData) {
     footer: infoCompletaActual?.footer || INFO_EMPRESA_POR_DEFECTO.footer,
   };
 
-  const respuesta = await fetch(`${API_BASE_URL}/api/v1/empresa`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!respuesta.ok) {
-    let detalle = "No se pudieron guardar los cambios de Sobre nosotros.";
-    try {
-      const errData = await respuesta.json();
-      if (errData?.detail) {
-        detalle =
-          typeof errData.detail === "string"
-            ? errData.detail
-            : JSON.stringify(errData.detail);
-      }
-    } catch {
-      // Mantiene mensaje por defecto
-    }
-    const error = new Error(detalle);
-    error.status = respuesta.status;
+  try {
+    // El interceptor de api agrega automáticamente el header Authorization: Bearer <token>
+    const respuesta = await api.patch("/empresa", payload);
+    return normalizarInfoEmpresa(respuesta.data);
+  } catch (err) {
+    const error = new Error(
+      err?.message || "No se pudieron guardar los cambios de Sobre nosotros."
+    );
+    error.status = err?.response?.status ?? err?.status;
     throw error;
   }
-
-  const data = await respuesta.json();
-  return normalizarInfoEmpresa(data);
 }

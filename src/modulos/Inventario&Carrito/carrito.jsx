@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+// Cliente centralizado con Axios y baseURL .../api/v1
+import api from "../../services/api";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const STORAGE_KEY = "sg_bijoux_cart_v1";
 const CartContext = createContext(null);
 
@@ -50,22 +51,20 @@ export function CartProvider({ children }) {
     const token = localStorage.getItem("access_token");
     if (!token) return;
 
-    fetch(`${API_BASE_URL}/api/v1/carrito`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    // baseURL ya incluye /api/v1; el interceptor adjunta el Bearer token automáticamente
+    api
+      .get("/carrito")
       .then((res) => {
-        if (res.status === 401) {
-          localStorage.removeItem("access_token");
-          return null;
-        }
-        return res.ok ? res.json() : null;
-      })
-      .then((data) => {
+        const data = res.data;
         if (data?.items) {
           setItems((prev) => mapearItemsBackend(data.items, prev));
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (err?.response?.status === 401) {
+          localStorage.removeItem("access_token");
+        }
+      });
   }, []);
 
   const showToast = (message, type = "success") => {
@@ -127,19 +126,13 @@ export function CartProvider({ children }) {
 
     const token = localStorage.getItem("access_token");
     if (token) {
-      fetch(`${API_BASE_URL}/api/v1/carrito/items`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+      api
+        .post("/carrito/items", {
           product_id: productId,
           quantity: Number(qtyToAdd),
-        }),
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
+        })
+        .then((res) => {
+          const data = res.data;
           if (data?.items) {
             setItems((prev) => mapearItemsBackend(data.items, prev));
           }
@@ -175,16 +168,10 @@ export function CartProvider({ children }) {
 
     const token = localStorage.getItem("access_token");
     if (token && target.cartItemId) {
-      fetch(`${API_BASE_URL}/api/v1/carrito/items/${target.cartItemId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ quantity: qty }),
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
+      api
+        .patch(`/carrito/items/${target.cartItemId}`, { quantity: qty })
+        .then((res) => {
+          const data = res.data;
           if (data?.items) {
             setItems((prev) => mapearItemsBackend(data.items, prev));
           }
@@ -207,16 +194,10 @@ export function CartProvider({ children }) {
 
     const token = localStorage.getItem("access_token");
     if (token && target.cartItemId) {
-      fetch(`${API_BASE_URL}/api/v1/carrito/items/${target.cartItemId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ selected: nextSelected }),
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
+      api
+        .patch(`/carrito/items/${target.cartItemId}`, { selected: nextSelected })
+        .then((res) => {
+          const data = res.data;
           if (data?.items) {
             setItems((prev) => mapearItemsBackend(data.items, prev));
           }
@@ -233,10 +214,7 @@ export function CartProvider({ children }) {
 
     const token = localStorage.getItem("access_token");
     if (token && target?.cartItemId) {
-      fetch(`${API_BASE_URL}/api/v1/carrito/items/${target.cartItemId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
+      api.delete(`/carrito/items/${target.cartItemId}`).catch(() => {});
     }
   };
 
