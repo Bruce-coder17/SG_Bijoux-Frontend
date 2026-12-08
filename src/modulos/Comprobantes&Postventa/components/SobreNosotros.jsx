@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { obtenerSesionActual } from "../../../roles";
 import {
   INFO_EMPRESA_POR_DEFECTO,
   obtenerInformacionEmpresa,
@@ -8,9 +7,23 @@ import {
 } from "../services/empresaService";
 import "./SobreNosotros.css";
 
+function obtenerSesionActual() {
+  try {
+    const raw =
+      localStorage.getItem("usuarioSG") ||
+      localStorage.getItem("user") ||
+      localStorage.getItem("usuario");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function puedeEditarSobreNosotros(sesion) {
-  const rol = String(sesion?.rol || sesion?.role || "").toLowerCase();
-  return ["admin", "administrador", "vendedor", "trabajador"].includes(rol);
+  const rol = String(
+    sesion?.rol || sesion?.role || sesion?.nombre_rol || ""
+  ).toUpperCase();
+  return ["SUPER_ADMIN", "ADMINISTRADOR", "ADMIN"].includes(rol);
 }
 
 export default function SobreNosotros() {

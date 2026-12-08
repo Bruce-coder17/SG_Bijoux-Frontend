@@ -17,7 +17,7 @@ import CatalogoPage from "./modulos/Inventario&Carrito/CatalogoPage";
 import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage";
 import GestionProductosPage from "./modulos/Inventario&Carrito/GestionProductosPage";
 import GestionCategoriasPage from "./modulos/Inventario&Carrito/GestionCategoriasPage";
-
+import SobreNosotros from "./modulos/Comprobantes&Postventa/components/SobreNosotros";
 
 function PaginaBase({ titulo }) {
   return (
@@ -52,7 +52,7 @@ function App() {
           {/* PAGINAS PRINCIPALES (PÚBLICAS) */}
           <Route path="/" element={<HomePage />} />
           <Route path="/catalogo" element={<CatalogoPage />} />
-          <Route path="/nosotros" element={<PaginaBase titulo="Sobre Nosotros" />} />
+          <Route path="/nosotros" element={<SobreNosotros />} />
 
           {/* ADMINISTRACION (SOLO ADMIN) */}
           <Route path="/usuarios" element={
