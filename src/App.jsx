@@ -18,6 +18,7 @@ import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage
 import GestionProductosPage from "./modulos/Inventario&Carrito/GestionProductosPage";
 import GestionCategoriasPage from "./modulos/Inventario&Carrito/GestionCategoriasPage";
 import SobreNosotros from "./modulos/Comprobantes&Postventa/components/SobreNosotros";
+import PerfilPage from "./modulos/GestionUsuarios/PerfilPage";
 
 function PaginaBase({ titulo }) {
   return (
@@ -84,7 +85,7 @@ function App() {
 
           {/* CLIENTE Y PERFIL (PROTEGIDAS) */}
           <Route path="/perfil" element={
-              <RutaProtegida> <PaginaBase titulo="Mi Perfil" /> </RutaProtegida>
+              <RutaProtegida> <PerfilPage titulo="Mi Perfil" /> </RutaProtegida>
             } />
           <Route path="/carrito" element={
               <RutaProtegida> <CarritoPage /> </RutaProtegida>

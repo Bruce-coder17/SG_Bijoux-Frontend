@@ -21,7 +21,6 @@ admin: [
   "/gestion-productos",
   "/gestion-categorias",
   "/reportes",
-  "/perfil",
 ],
   vendedor: [
     "/",
