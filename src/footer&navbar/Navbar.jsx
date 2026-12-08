@@ -128,6 +128,16 @@ export default function Navbar({ avatarSrc = "/img/elementos/user.png" }) {
                       </>
                     )}
 
+                    {(rolActual === "SUPER_ADMIN" || rolActual === "admin") && (
+                      <button
+                        type="button"
+                        className="sg-navbar__dropdown-item"
+                        onClick={() => irARuta("/nosotros")}
+                      >
+                        Sobre nosotros
+                      </button>
+                    )}
+
                     {rolActual === "vendedor" && (
                       <>
                         <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/pedidos")} >

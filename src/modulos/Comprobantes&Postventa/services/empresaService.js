@@ -182,40 +182,31 @@ export async function actualizarSobreNosotros(infoCompletaActual, formData) {
 
   if (!token) {
     const error = new Error(
-      "Debes iniciar sesión con rol Administrador o Vendedor/Trabajador para editar."
+      "Debes iniciar sesión para editar la información institucional."
     );
     error.status = 401;
     throw error;
   }
 
   const payload = {
-    sobre_nosotros: {
+    sobreNosotros: {
       titulo: limpiarTexto(formData.titulo),
       descripcion: limpiarTexto(formData.descripcion),
       historia: limpiarTexto(formData.historia),
+      stat1Numero: limpiarTexto(formData.stat1Numero),
+      stat1Etiqueta: limpiarTexto(formData.stat1Etiqueta),
+      stat2Numero: limpiarTexto(formData.stat2Numero),
+      stat2Etiqueta: limpiarTexto(formData.stat2Etiqueta),
+      stat3Numero: limpiarTexto(formData.stat3Numero),
+      stat3Etiqueta: limpiarTexto(formData.stat3Etiqueta),
       mision: limpiarTexto(formData.mision),
       vision: limpiarTexto(formData.vision),
       valores: limpiarTexto(formData.valores),
-      estadisticas: [
-        {
-          numero: limpiarTexto(formData.stat1Numero),
-          etiqueta: limpiarTexto(formData.stat1Etiqueta),
-        },
-        {
-          numero: limpiarTexto(formData.stat2Numero),
-          etiqueta: limpiarTexto(formData.stat2Etiqueta),
-        },
-        {
-          numero: limpiarTexto(formData.stat3Numero),
-          etiqueta: limpiarTexto(formData.stat3Etiqueta),
-        },
-      ],
     },
     footer: infoCompletaActual?.footer || INFO_EMPRESA_POR_DEFECTO.footer,
   };
 
   try {
-    // El interceptor de api agrega automáticamente el header Authorization: Bearer <token>
     const respuesta = await api.patch("/empresa", payload);
     return normalizarInfoEmpresa(respuesta.data);
   } catch (err) {
