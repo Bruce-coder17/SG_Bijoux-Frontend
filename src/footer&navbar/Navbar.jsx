@@ -110,9 +110,12 @@ export default function Navbar({ avatarSrc = "/img/elementos/user.png" }) {
                       Mi panel principal
                     </button>
 
-                    <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/perfil")}>
-                      Actualizar perfil
-                    </button>
+                    {rolActual === "cliente" && (
+                      <button type="button" className="sg-navbar__dropdown-item"
+                        onClick={() => irARuta("/perfil")}>
+                        Actualizar perfil
+                      </button>
+                    )}
 
                     {rolActual === "admin" && (
                       <>
