@@ -11,7 +11,7 @@ const FILTRO_VACIO = {
     sort_order: 0,
 };
 
-export default function AdminFiltrosSection() {
+export default function TabFiltros() {
     const sesion = obtenerSesionActual();
     const esAdmin = sesion?.rol === "admin";
 
