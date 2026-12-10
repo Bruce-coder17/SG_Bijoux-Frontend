@@ -11,6 +11,22 @@ const FILTRO_VACIO = {
     sort_order: 0,
 };
 
+const FORMATO_FILTRO_LABELS = {
+    select: "Lista de opciones",
+    range: "Precio o medida",
+    boolean: "Botón Sí / No",
+};
+
+function generarClaveDesdeNombre(texto) {
+    return texto
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
 export default function TabFiltros() {
     const sesion = obtenerSesionActual();
     const esAdmin = sesion?.rol === "admin";
@@ -19,6 +35,7 @@ export default function TabFiltros() {
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [form, setForm] = useState(FILTRO_VACIO);
+    const [editando, setEditando] = useState(false);
     const [mostrarForm, setMostrarForm] = useState(false);
     const [error, setError] = useState("");
     const [exito, setExito] = useState("");
@@ -46,14 +63,28 @@ export default function TabFiltros() {
         setError("");
         setExito("");
         try {
-            const options = form.optionsText
-                .split(",")
-                .map((x) => x.trim())
-                .filter(Boolean);
+            const nombreLimpio = form.label.trim();
+            const claveFinal = editando
+                ? form.key
+                : generarClaveDesdeNombre(nombreLimpio);
+
+            if (!claveFinal || claveFinal.length < 2) {
+                setError("Escribe un nombre válido de al menos 2 letras.");
+                setGuardando(false);
+                return;
+            }
+
+            const options =
+                form.filter_type === "select"
+                    ? form.optionsText
+                        .split(",")
+                        .map((x) => x.trim())
+                        .filter(Boolean)
+                    : [];
 
             await catalogoApi.guardarFiltro({
-                key: form.key.trim(),
-                label: form.label.trim(),
+                key: claveFinal,
+                label: nombreLimpio,
                 filter_type: form.filter_type,
                 options: options.length > 0 ? options : null,
                 is_active: form.is_active,
@@ -61,6 +92,7 @@ export default function TabFiltros() {
             });
             setExito("Filtro guardado correctamente.");
             setForm(FILTRO_VACIO);
+            setEditando(false);
             setMostrarForm(false);
             await cargarFiltros();
         } catch (err) {
@@ -91,7 +123,7 @@ export default function TabFiltros() {
 
     const handleEliminar = async (filtro) => {
         if (!filtro.id) {
-            setError("Este filtro es predeterminado en memoria; guárdalo primero para administrarlo.");
+            setError("Este filtro es predeterminado; guárdalo primero para poder administrarlo.");
             return;
         }
         setError("");
@@ -103,6 +135,13 @@ export default function TabFiltros() {
         } catch (err) {
             setError(err.message);
         }
+    };
+
+    const formatearOpciones = (opciones) => {
+        if (Array.isArray(opciones) && opciones.length > 0) {
+            return opciones.join(", ");
+        }
+        return "—";
     };
 
     return (
@@ -117,11 +156,12 @@ export default function TabFiltros() {
                         className="cat-btn-admin cat-btn-admin--primary"
                         onClick={() => {
                             setForm(FILTRO_VACIO);
+                            setEditando(false);
                             setMostrarForm((prev) => !prev);
                         }}
                     >
                         <i className="bi bi-sliders" />
-                        {mostrarForm ? "Cerrar formulario" : "Crear / Editar filtro"}
+                        {mostrarForm ? "Cerrar formulario" : "Nuevo filtro"}
                     </button>
                 )}
             </div>
@@ -133,49 +173,63 @@ export default function TabFiltros() {
                     onSubmit={handleGuardar}
                 >
                     <div className="form-group">
-                        <label>Clave única (ej. color, linea) *</label>
+                        <label>Nombre del filtro *</label>
                         <input
                             type="text"
                             className="form-control"
-                            required
-                            value={form.key}
-                            onChange={(e) => setForm({ ...form, key: e.target.value })}
-                        />
-                    </div>
-                    <div className="form-group">
-                        <label>Etiqueta visible *</label>
-                        <input
-                            type="text"
-                            className="form-control"
+                            placeholder="Ej. Material, Color, En promoción"
                             required
                             value={form.label}
                             onChange={(e) => setForm({ ...form, label: e.target.value })}
                         />
+                        <small style={{ color: "#6b6257", display: "block", marginTop: "4px" }}>
+                            Así aparecerá este filtro en el catálogo para tus clientes.
+                        </small>
                     </div>
+
                     <div className="form-group">
-                        <label>Tipo de filtro</label>
+                        <label>¿Cómo elegirá el cliente?</label>
                         <select
                             className="form-control"
                             value={form.filter_type}
                             onChange={(e) => setForm({ ...form, filter_type: e.target.value })}
                         >
-                            <option value="select">Selección</option>
-                            <option value="range">Rango numérico</option>
-                            <option value="boolean">Booleano</option>
+                            <option value="select">
+                                Escoger de una lista (ej. Oro, Plata, Acero)
+                            </option>
+                            <option value="boolean">
+                                Activar o desactivar (Sí / No)
+                            </option>
+                            <option value="range">
+                                Por precio o medida (mínimo / máximo)
+                            </option>
                         </select>
                     </div>
-                    <div className="form-group">
-                        <label>Opciones separadas por coma (opcional)</label>
-                        <input
-                            type="text"
-                            className="form-control"
-                            placeholder="Ej. Dorado, Plateado, Negro"
-                            value={form.optionsText}
-                            onChange={(e) => setForm({ ...form, optionsText: e.target.value })}
-                        />
-                    </div>
+
+                    {form.filter_type === "select" && (
+                        <div className="form-group">
+                            <label>Opciones que podrá elegir el cliente</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Ej. Oro laminado, Plata, Acero inoxidable"
+                                value={form.optionsText}
+                                onChange={(e) =>
+                                    setForm({ ...form, optionsText: e.target.value })
+                                }
+                            />
+                            <small style={{ color: "#6b6257", display: "block", marginTop: "4px" }}>
+                                Separa cada opción con una coma (,).
+                            </small>
+                        </div>
+                    )}
+
                     <button type="submit" className="btn-primary" disabled={guardando}>
-                        {guardando ? "Guardando..." : "Guardar filtro"}
+                        {guardando
+                            ? "Guardando..."
+                            : editando
+                                ? "Guardar cambios"
+                                : "Crear filtro"}
                     </button>
                 </form>
             )}
@@ -184,9 +238,9 @@ export default function TabFiltros() {
                 <table className="admin-table">
                     <thead>
                         <tr>
-                            <th>Clave</th>
-                            <th>Etiqueta</th>
-                            <th>Tipo</th>
+                            <th>Nombre del filtro</th>
+                            <th>Cómo funciona</th>
+                            <th>Opciones</th>
                             <th>Estado</th>
                             {esAdmin && <th>Acciones</th>}
                         </tr>
@@ -199,9 +253,9 @@ export default function TabFiltros() {
                         ) : (
                             filtros.map((f) => (
                                 <tr key={f.key}>
-                                    <td>{f.key}</td>
                                     <td>{f.label}</td>
-                                    <td>{f.filter_type}</td>
+                                    <td>{FORMATO_FILTRO_LABELS[f.filter_type] || f.filter_type}</td>
+                                    <td>{formatearOpciones(f.options)}</td>
                                     <td>
                                         <span
                                             className={`cat-badge ${f.is_active ? "cat-badge--ok" : "cat-badge--off"
@@ -227,6 +281,7 @@ export default function TabFiltros() {
                                                         is_active: f.is_active,
                                                         sort_order: f.sort_order || 0,
                                                     });
+                                                    setEditando(true);
                                                     setMostrarForm(true);
                                                 }}
                                             >
