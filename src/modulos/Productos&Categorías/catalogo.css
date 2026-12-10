@@ -45,7 +45,7 @@
     background: var(--surface-secondary);
 }
 
-/* Barra de filtros idéntica al prototipo */
+/* Barra de filtros */
 .cat-filters-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -241,33 +241,70 @@
     cursor: not-allowed;
 }
 
-/* Panel Administrativo */
-.admin-tabs {
+/* Viñetas tipo hoja de carpeta */
+.folder-wrapper {
     display: flex;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-    margin-bottom: var(--space-lg);
+    flex-direction: column;
 }
 
-.admin-tab-btn {
-    padding: 10px 20px;
-    border-radius: var(--radius-medium);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-size: var(--font-sm);
-    font-weight: 500;
+.folder-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding-left: 18px;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 2;
+}
+
+.folder-tab {
+    position: relative;
+    top: 1px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    padding: 9px 20px 8px;
+    background: var(--secondary-light);
+    color: var(--primary-dark);
+    border: 1px solid var(--border-dark);
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+    font-family: var(--font-text);
+    font-size: var(--font-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.04);
 }
 
-.admin-tab-btn.is-active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--text-white);
+.folder-tab:hover:not(.is-active) {
+    background: #f0e3d5;
+    color: var(--primary);
+    transform: translateY(-2px);
 }
 
+.folder-tab.is-active {
+    background: var(--surface);
+    color: var(--primary);
+    font-weight: 600;
+    padding: 12px 24px 10px;
+    border-color: var(--border);
+    border-top: 3px solid var(--primary);
+    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.05);
+    z-index: 3;
+}
+
+/* Sin z-index para no atrapar los modales hijos debajo de .folder-tabs */
+.folder-sheet {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-large);
+    padding: var(--space-lg);
+    box-shadow: var(--shadow-small);
+}
+
+/* Panel Administrativo */
 .admin-action-bar {
     display: flex;
     flex-wrap: wrap;
@@ -332,7 +369,7 @@
     border: 1px solid var(--border);
     box-shadow: var(--shadow-large);
     width: 100%;
-    max-width: 720px;
+    max-width: 820px;
     max-height: 90vh;
     overflow-y: auto;
     padding: var(--space-lg);
@@ -355,11 +392,20 @@
 
 .cat-detail-grid {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
     gap: var(--space-lg);
+    align-items: start;
+}
+
+.cat-detail-grid>* {
+    min-width: 0;
 }
 
 .cat-image-placeholder {
+    width: 100%;
+    max-width: 280px;
+    max-height: 280px;
+    margin: 0 auto;
     aspect-ratio: 1 / 1;
     border: 2px dashed var(--border-dark);
     border-radius: var(--radius-medium);
@@ -400,6 +446,8 @@
     font-size: var(--font-sm);
     color: var(--text);
     font-weight: 500;
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .cat-edit-icon-btn {
@@ -441,6 +489,19 @@
 @media (max-width: 720px) {
     .cat-detail-grid {
         grid-template-columns: 1fr;
+    }
+
+    .folder-tabs {
+        padding-left: 8px;
+    }
+
+    .folder-tab {
+        padding: 8px 14px 7px;
+        font-size: var(--font-xs);
+    }
+
+    .folder-tab.is-active {
+        padding: 10px 16px 9px;
     }
 }
 

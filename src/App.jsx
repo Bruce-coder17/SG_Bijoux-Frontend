@@ -14,7 +14,7 @@ import GestionUsuarios from "./modulos/GestionUsuarios/GestionUsuarios";
 import HistorialCompras from "./modulos/Comprobantes&Postventa/components/HistorialCompras";
 import RegistrarPqrs from "./modulos/Comprobantes&Postventa/components/RegistrarPqrs";
 import CatalogoPage from "./modulos/Inventario&Carrito/CatalogoPage";
-import AdminCatalogoPage from "./modulos/Productos&Categorías/AdminCatalogoPage";
+import GestionProductos from "./modulos/Productos&Categorías/GestionProductos";
 import GestionProductosPage from "./modulos/Inventario&Carrito/GestionProductosPage";
 import GestionCategoriasPage from "./modulos/Inventario&Carrito/GestionCategoriasPage";
 import SobreNosotros from "./modulos/Comprobantes&Postventa/components/SobreNosotros";
@@ -46,7 +46,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/recuperar-password" element={<RecuperarPassword />} />
-        
+
         {/* ESTRUCTURA GENERAL */}
         <Route element={<Layout />}>
 
@@ -60,48 +60,48 @@ function App() {
             <RutaProtegida> <GestionUsuarios /> </RutaProtegida>
           } />
           <Route path="/inventario" element={
-              <RutaProtegida> <AdminCatalogoPage /> </RutaProtegida>
-            } />
+            <RutaProtegida> <GestionProductosPage /> </RutaProtegida>
+          } />
           <Route path="/gestion-productos" element={
-              <RutaProtegida> <GestionProductosPage /> </RutaProtegida>
-            } />
+            <RutaProtegida> <GestionProductos /> </RutaProtegida>
+          } />
           <Route path="/gestion-categorias" element={
-              <RutaProtegida> <GestionCategoriasPage /> </RutaProtegida>
-            } />
+            <RutaProtegida> <GestionCategoriasPage /> </RutaProtegida>
+          } />
           <Route path="/reportes" element={
-              <RutaProtegida> <PaginaBase titulo="Reportes" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PaginaBase titulo="Reportes" /> </RutaProtegida>
+          } />
 
           {/* VENDEDOR (SOLO VENDEDOR) */}
           <Route path="/pedidos" element={
-              <RutaProtegida> <PaginaBase titulo="Gestión de Pedidos" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PaginaBase titulo="Gestión de Pedidos" /> </RutaProtegida>
+          } />
           <Route path="/devoluciones" element={
-              <RutaProtegida> <PaginaBase titulo="Devoluciones" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PaginaBase titulo="Devoluciones" /> </RutaProtegida>
+          } />
           <Route path="/pqrs" element={
-              <RutaProtegida> <PaginaBase titulo="PQRS" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PaginaBase titulo="PQRS" /> </RutaProtegida>
+          } />
 
           {/* CLIENTE Y PERFIL (PROTEGIDAS) */}
           <Route path="/perfil" element={
-              <RutaProtegida> <PerfilPage titulo="Mi Perfil" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PerfilPage titulo="Mi Perfil" /> </RutaProtegida>
+          } />
           <Route path="/carrito" element={
-              <RutaProtegida> <CarritoPage /> </RutaProtegida>
-            } />
+            <RutaProtegida> <CarritoPage /> </RutaProtegida>
+          } />
           <Route path="/mis-pedidos" element={
-              <RutaProtegida> <PaginaBase titulo="Mis Pedidos" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PaginaBase titulo="Mis Pedidos" /> </RutaProtegida>
+          } />
           <Route path="/notificaciones" element={
-              <RutaProtegida> <PaginaBase titulo="Notificaciones" /> </RutaProtegida>
-            } />
+            <RutaProtegida> <PaginaBase titulo="Notificaciones" /> </RutaProtegida>
+          } />
           <Route path="/historial" element={
-              <RutaProtegida> <HistorialCompras /> </RutaProtegida>
-            } />
+            <RutaProtegida> <HistorialCompras /> </RutaProtegida>
+          } />
           <Route path="/mis-pqrs" element={
-              <RutaProtegida> <RegistrarPqrs /> </RutaProtegida>
-            } />
+            <RutaProtegida> <RegistrarPqrs /> </RutaProtegida>
+          } />
 
           {/* PAGINA NO ENCONTRADA */}
           <Route path="*" element={<PaginaBase titulo="Página no encontrada" />} />

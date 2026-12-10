@@ -28,7 +28,11 @@ const CAMPOS_EDITABLES = [
     { key: "description", label: "Descripción", type: "textarea" },
 ];
 
-export default function AdminProductosSection() {
+function formatCOP(value) {
+    return `$${Number(value || 0).toLocaleString("es-CO")}`;
+}
+
+export default function TabProductos() {
     const [productos, setProductos] = useState([]);
     const [categorias, setCategorias] = useState([]);
     const [cargando, setCargando] = useState(true);
@@ -98,7 +102,7 @@ export default function AdminProductosSection() {
         }
     };
 
-    // [SYS-FR-006] Iniciar edición de un solo campo con el ícono al final
+    // [SYS-FR-006] Iniciar edición de un solo campo
     const iniciarEdicionCampo = (key) => {
         setCampoEditando(key);
         setValorCampo(productoActivo?.[key] ?? "");
@@ -359,74 +363,84 @@ export default function AdminProductosSection() {
                 </form>
             )}
 
-            {/* Tabla de consulta de productos */}
-            <div className="admin-table-wrap">
-                <table className="admin-table">
-                    <thead>
-                        <tr>
-                            <th>SKU</th>
-                            <th>Nombre</th>
-                            <th>Categoría</th>
-                            <th>Precio</th>
-                            <th>Stock</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {cargando ? (
-                            <tr>
-                                <td colSpan={7}>Cargando productos...</td>
-                            </tr>
-                        ) : productos.length === 0 ? (
-                            <tr>
-                                <td colSpan={7}>No hay productos registrados.</td>
-                            </tr>
-                        ) : (
-                            productos.map((prod) => (
-                                <tr key={prod.id}>
-                                    <td>{prod.sku}</td>
-                                    <td>{prod.name}</td>
-                                    <td>{prod.category_name || prod.category_id}</td>
-                                    <td>${Number(prod.price).toLocaleString("es-CO")}</td>
-                                    <td>{prod.stock}</td>
-                                    <td>
+            <p className="cat-count-label">
+                {cargando
+                    ? "Cargando productos..."
+                    : `Mostrando ${productos.length} producto(s)`}
+            </p>
+
+            {/* Grilla visual de tarjetas igual a la vista de edición */}
+            {!cargando && productos.length === 0 ? (
+                <div className="card">
+                    <p>No hay productos registrados.</p>
+                </div>
+            ) : (
+                <div className="cat-grid">
+                    {productos.map((prod) => {
+                        const disponible = prod.is_active && Number(prod.stock) > 0;
+                        return (
+                            <article key={prod.id} className="cat-card">
+                                <div
+                                    className="cat-card-img-wrap"
+                                    onClick={() => {
+                                        setProductoActivo(prod);
+                                        setCampoEditando(null);
+                                    }}
+                                >
+                                    <img
+                                        src={prod.image_url || "/img/elementos/productos.png"}
+                                        alt={prod.name}
+                                        className="cat-card-img"
+                                    />
+                                </div>
+
+                                <div className="cat-card-body">
+                                    <h3
+                                        className="cat-card-title"
+                                        onClick={() => {
+                                            setProductoActivo(prod);
+                                            setCampoEditando(null);
+                                        }}
+                                    >
+                                        {prod.name}
+                                    </h3>
+
+                                    <div className="cat-badges">
+                                        {prod.color && (
+                                            <span className="cat-badge">{prod.color}</span>
+                                        )}
                                         <span
                                             className={`cat-badge ${prod.is_active ? "cat-badge--ok" : "cat-badge--off"
                                                 }`}
                                         >
-                                            {prod.is_active ? "Activo" : "Suspendido"}
+                                            {!prod.is_active
+                                                ? "Suspendido"
+                                                : disponible
+                                                    ? "Disponible"
+                                                    : "Agotado"}
                                         </span>
-                                    </td>
-                                    <td style={{ display: "flex", gap: "8px" }}>
-                                        <button
-                                            type="button"
-                                            className="cat-btn-admin cat-btn-admin--outline"
-                                            style={{ padding: "6px 12px" }}
-                                            onClick={() => {
-                                                setProductoActivo(prod);
-                                                setCampoEditando(null);
-                                            }}
-                                        >
-                                            <i className="bi bi-eye" /> Ver / Editar
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="cat-btn-admin cat-btn-admin--outline"
-                                            style={{ padding: "6px 12px" }}
-                                            onClick={() => handleToggleEstado(prod)}
-                                        >
-                                            {prod.is_active ? "Suspender" : "Reactivar"}
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
-            </div>
+                                    </div>
 
-            {/* [SYS-FR-006] Modal dinámico con ícono de editar al final de cada campo */}
+                                    <div className="cat-card-price">{formatCOP(prod.price)}</div>
+
+                                    <button
+                                        type="button"
+                                        className="cat-btn-edit"
+                                        onClick={() => {
+                                            setProductoActivo(prod);
+                                            setCampoEditando(null);
+                                        }}
+                                    >
+                                        Editar Producto
+                                    </button>
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* [SYS-FR-006 & SYS-FR-007] Sección / Modal desplegable para editar campos y suspender */}
             {productoActivo && (
                 <div
                     className="cat-modal-backdrop"
@@ -445,7 +459,6 @@ export default function AdminProductosSection() {
                         </div>
 
                         <div className="cat-detail-grid">
-                            {/* Espacio reservado para agregar/editar imagen después */}
                             <div>
                                 <div className="cat-image-placeholder">
                                     {productoActivo.image_url ? (
@@ -500,9 +513,21 @@ export default function AdminProductosSection() {
                                         <i className="bi bi-pencil" />
                                     </button>
                                 </div>
+
+                                <div style={{ marginTop: "16px" }}>
+                                    <button
+                                        type="button"
+                                        className="cat-btn-admin cat-btn-admin--outline"
+                                        style={{ width: "100%", justifyContent: "center" }}
+                                        onClick={() => handleToggleEstado(productoActivo)}
+                                    >
+                                        {productoActivo.is_active
+                                            ? "Suspender producto"
+                                            : "Reactivar producto"}
+                                    </button>
+                                </div>
                             </div>
 
-                            {/* Campos dinámicos del MR con ícono de editar al final */}
                             <div>
                                 {CAMPOS_EDITABLES.map((campo) => {
                                     const estaEditando = campoEditando === campo.key;
@@ -562,7 +587,9 @@ export default function AdminProductosSection() {
                                                     </div>
                                                 ) : (
                                                     <span className="cat-field-value">
-                                                        {valorActual !== null && valorActual !== undefined && valorActual !== ""
+                                                        {valorActual !== null &&
+                                                            valorActual !== undefined &&
+                                                            valorActual !== ""
                                                             ? String(valorActual)
                                                             : "—"}
                                                     </span>

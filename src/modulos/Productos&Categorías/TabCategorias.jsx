@@ -4,7 +4,7 @@ import { catalogoApi } from "./catalogoApi";
 
 const FORM_VACIO = { name: "", description: "" };
 
-export default function AdminCategoriasSection() {
+export default function TabCategorias() {
     const sesion = obtenerSesionActual();
     const esAdmin = sesion?.rol === "admin";
 
@@ -20,7 +20,6 @@ export default function AdminCategoriasSection() {
     const [categoriaEditando, setCategoriaEditando] = useState(null);
     const [form, setForm] = useState(FORM_VACIO);
 
-    // [SYS-FR-010] Consultar categorías
     const cargarCategorias = useCallback(async () => {
         setCargando(true);
         setError("");
@@ -53,7 +52,6 @@ export default function AdminCategoriasSection() {
         setForm(FORM_VACIO);
     };
 
-    // [SYS-FR-008] Abrir formulario de registro
     const abrirCrear = () => {
         setError("");
         setExito("");
@@ -62,7 +60,6 @@ export default function AdminCategoriasSection() {
         setModoForm("crear");
     };
 
-    // [SYS-FR-009] Abrir formulario de actualización
     const abrirEditar = (cat) => {
         setError("");
         setExito("");
@@ -74,7 +71,6 @@ export default function AdminCategoriasSection() {
         setModoForm("editar");
     };
 
-    // [SYS-FR-008 & SYS-FR-009] Guardar creación o actualización
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.name.trim()) {
@@ -108,7 +104,6 @@ export default function AdminCategoriasSection() {
         }
     };
 
-    // [SYS-FR-011] Desactivar (o reactivar) categoría respetando RN-006
     const handleCambiarEstado = async (cat) => {
         setError("");
         setExito("");
