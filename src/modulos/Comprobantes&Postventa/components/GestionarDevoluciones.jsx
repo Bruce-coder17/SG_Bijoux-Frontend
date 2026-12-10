@@ -1,88 +1,93 @@
 import { useEffect, useState } from "react";
-import Layout from "../../../footer&navbar/Layout";
+import { useNavigate } from "react-router-dom";
+import { obtenerSesionActual } from "../../Autenticacion&Usuarios/roles";
 import {
   gestionarDevolucion,
-  listarDevolucionesGestion,
+  listarDevoluciones,
 } from "../services/devolucionesService";
 
-const ESTADOS_FILTRO = ["TODOS", "PENDIENTE", "APROBADA", "RECHAZADA"];
-
-function estaResueltaDevolucion(dev) {
+function estaResuelta(dev) {
   if (!dev) return false;
   const estado = String(dev.estado || "").trim().toUpperCase();
   return estado === "APROBADA" || estado === "RECHAZADA" || Boolean(dev.bloqueada);
 }
 
-function obtenerObservacionesRegistradas(dev) {
-  return dev?.observaciones_vendedor ?? dev?.observaciones ?? "";
-}
-
 export default function GestionarDevoluciones() {
+  const navigate = useNavigate();
+  const sesion = obtenerSesionActual();
+
   const [devoluciones, setDevoluciones] = useState([]);
-  const [cargando, setCargando] = useState(true);
-  const [errorCarga, setErrorCarga] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
 
   const [seleccionada, setSeleccionada] = useState(null);
   const [decision, setDecision] = useState("APROBADA");
   const [observaciones, setObservaciones] = useState("");
   const [guardando, setGuardando] = useState(false);
-  const [feedback, setFeedback] = useState({ tipo: "", texto: "" });
+  const [mensajeOk, setMensajeOk] = useState("");
+  const [errorGestion, setErrorGestion] = useState("");
 
-  async function cargarDevoluciones() {
+  const cargarDevoluciones = async (estadoActual = filtroEstado) => {
     setCargando(true);
-    setErrorCarga("");
+    setError("");
+
     try {
-      const lista = await listarDevolucionesGestion({ estado: filtroEstado });
-      setDevoluciones(lista);
-      if (seleccionada) {
-        const actualizadaEnLista = lista.find((d) => d.id === seleccionada.id);
-        if (actualizadaEnLista) {
-          setSeleccionada(actualizadaEnLista);
-        }
-      }
+      const datos = await listarDevoluciones({ estado: estadoActual });
+      setDevoluciones(datos);
     } catch (err) {
-      setErrorCarga(
-        err.message || "Error al consultar las solicitudes de devolución."
+      if (err.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      setError(
+        err.message || "Ocurrió un error al consultar las devoluciones."
       );
-      setDevoluciones([]);
     } finally {
       setCargando(false);
     }
-  }
+  };
 
   useEffect(() => {
-    cargarDevoluciones();
-  }, [filtroEstado]);
+    if (!sesion) {
+      navigate("/login", { replace: true });
+      return;
+    }
+    cargarDevoluciones(filtroEstado);
+  }, []);
 
-  function handleSeleccionar(dev) {
+  const manejarFiltrar = (e) => {
+    e.preventDefault();
+    cargarDevoluciones(filtroEstado);
+  };
+
+  const seleccionarSolicitud = (dev) => {
     setSeleccionada(dev);
-    const yaResuelta = estaResueltaDevolucion(dev);
     setDecision(
-      dev?.estado === "APROBADA" || dev?.estado === "RECHAZADA"
+      dev.estado === "APROBADA" || dev.estado === "RECHAZADA"
         ? dev.estado
         : "APROBADA"
     );
-    setObservaciones(yaResuelta ? obtenerObservacionesRegistradas(dev) : "");
-    setFeedback({ tipo: "", texto: "" });
-  }
+    setObservaciones(dev.observaciones_vendedor || "");
+    setMensajeOk("");
+    setErrorGestion("");
+  };
 
-  async function handleSubmit(e) {
+  const manejarGuardarDecision = async (e) => {
     e.preventDefault();
     if (!seleccionada) return;
 
     const obsLimpias = observaciones.trim();
     if (obsLimpias.length < 3) {
-      setFeedback({
-        tipo: "error",
-        texto:
-          "Las observaciones son obligatorias (mínimo 3 caracteres) para justificar la aprobación o el rechazo.",
-      });
+      setErrorGestion(
+        "Las observaciones son obligatorias (mínimo 3 caracteres) para aprobar o rechazar."
+      );
       return;
     }
 
     setGuardando(true);
-    setFeedback({ tipo: "", texto: "" });
+    setMensajeOk("");
+    setErrorGestion("");
 
     try {
       const actualizada = await gestionarDevolucion(seleccionada.id, {
@@ -94,178 +99,196 @@ export default function GestionarDevoluciones() {
         prev.map((item) => (item.id === actualizada.id ? actualizada : item))
       );
       setSeleccionada(actualizada);
-      setObservaciones(obtenerObservacionesRegistradas(actualizada) || obsLimpias);
-      setFeedback({
-        tipo: "ok",
-        texto: `Devolución #${actualizada.id} marcada como ${actualizada.estado || decision}.`,
-      });
+      setObservaciones(actualizada.observaciones_vendedor || obsLimpias);
+      setMensajeOk(
+        `La devolución #${actualizada.id} fue marcada como ${actualizada.estado} de forma definitiva.`
+      );
     } catch (err) {
-      if (err?.status === 409) {
+      if (err.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      if (err.status === 409) {
         setSeleccionada((prev) =>
           prev ? { ...prev, bloqueada: true } : prev
         );
       }
-      setFeedback({
-        tipo: "error",
-        texto: err.message || "No se pudo guardar la decisión de la devolución.",
-      });
+      setErrorGestion(
+        err.message || "No se pudo registrar la decisión de la devolución."
+      );
     } finally {
       setGuardando(false);
     }
-  }
+  };
 
-  const resuelta = estaResueltaDevolucion(seleccionada);
+  const bloqueada = estaResuelta(seleccionada);
 
   return (
-    <Layout>
-      <section className="gestion-devoluciones-container">
-        <header>
-          <h1>Gestión de devoluciones</h1>
-          <p>
-            Evalúa las solicitudes de devolución, registra observaciones
-            obligatorias y emite la aprobación o rechazo definitivo.
-          </p>
-        </header>
+    <div className="page-container">
+      <h1 className="page-title">Gestión de Devoluciones</h1>
+      <p className="page-description">
+        Revisa las solicitudes de devolución, registra observaciones obligatorias y
+        emite la aprobación o rechazo definitivo.
+      </p>
 
-        <div className="devoluciones-filtros">
-          <label>
-            Estado:
-            <select
-              value={filtroEstado}
-              onChange={(e) => setFiltroEstado(e.target.value)}
-            >
-              {ESTADOS_FILTRO.map((estado) => (
-                <option key={estado} value={estado}>
-                  {estado}
-                </option>
-              ))}
-            </select>
-          </label>
+      <form className="card filtros-form" onSubmit={manejarFiltrar}>
+        <label>
+          Estado
+          <select
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+          >
+            <option value="TODOS">Todos</option>
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="APROBADA">Aprobada</option>
+            <option value="RECHAZADA">Rechazada</option>
+          </select>
+        </label>
 
-          <button type="button" onClick={cargarDevoluciones} disabled={cargando}>
-            Actualizar lista
-          </button>
+        <button type="submit">Filtrar</button>
+        <button
+          type="button"
+          onClick={() => {
+            setFiltroEstado("TODOS");
+            cargarDevoluciones("TODOS");
+          }}
+        >
+          Limpiar
+        </button>
+      </form>
+
+      {cargando && <p>Cargando devoluciones...</p>}
+
+      {!cargando && error && (
+        <div className="card error-box">
+          <p>{error}</p>
         </div>
+      )}
 
-        {cargando && <p>Cargando solicitudes de devolución...</p>}
-        {!cargando && errorCarga && <p role="alert">{errorCarga}</p>}
+      {!cargando && !error && devoluciones.length === 0 && (
+        <div className="card">
+          <p>
+            No hay solicitudes de devolución registradas con los criterios
+            seleccionados.
+          </p>
+        </div>
+      )}
 
-        {!cargando && !errorCarga && devoluciones.length === 0 && (
-          <p>No hay solicitudes de devolución para el filtro seleccionado.</p>
-        )}
-
-        {!cargando && devoluciones.length > 0 && (
-          <div className="devoluciones-grid">
-            <ul className="devoluciones-lista">
-              {devoluciones.map((dev) => {
-                const esActiva = seleccionada?.id === dev.id;
-                return (
-                  <li key={dev.id}>
+      {!cargando && !error && devoluciones.length > 0 && (
+        <div className="card">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Pedido</th>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {devoluciones.map((dev) => (
+                <tr key={dev.id}>
+                  <td>#{dev.id}</td>
+                  <td>#{dev.order_id}</td>
+                  <td>#{dev.product_id}</td>
+                  <td>{dev.cantidad}</td>
+                  <td>{dev.estado}</td>
+                  <td>
                     <button
                       type="button"
-                      className={esActiva ? "activa" : ""}
-                      onClick={() => handleSeleccionar(dev)}
+                      onClick={() => seleccionarSolicitud(dev)}
                     >
-                      <strong>Devolución #{dev.id}</strong> — Pedido #{dev.order_id}
-                      <span>
-                        {" "}
-                        [{dev.estado || "PENDIENTE"} · Cant: {dev.cantidad}]
-                      </span>
+                      {estaResuelta(dev) ? "Ver resolución" : "Gestionar"}
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-            <div className="devolucion-detalle">
-              {!seleccionada ? (
-                <p>Selecciona una solicitud de la lista para revisarla.</p>
-              ) : (
-                <div>
-                  <h2>Devolución #{seleccionada.id}</h2>
-                  <p>
-                    <strong>Pedido:</strong> #{seleccionada.order_id} |{" "}
-                    <strong>Producto:</strong> #{seleccionada.product_id} |{" "}
-                    <strong>Cantidad:</strong> {seleccionada.cantidad}
-                  </p>
-                  <p>
-                    <strong>Estado actual:</strong>{" "}
-                    {seleccionada.estado || "PENDIENTE"}
-                  </p>
-                  {seleccionada.motivo && (
-                    <p>
-                      <strong>Motivo del cliente:</strong> {seleccionada.motivo}
-                    </p>
-                  )}
-                  {seleccionada.evidencia_url && (
-                    <p>
-                      <strong>Evidencia fotográfica:</strong>{" "}
-                      <a
-                        href={seleccionada.evidencia_url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {seleccionada.evidencia_url}
-                      </a>
-                    </p>
-                  )}
+      {seleccionada && (
+        <div className="card">
+          <h2>Detalle de Solicitud #{seleccionada.id}</h2>
+          <p>
+            <strong>Pedido:</strong> #{seleccionada.order_id} |{" "}
+            <strong>Producto:</strong> #{seleccionada.product_id} |{" "}
+            <strong>Cantidad:</strong> {seleccionada.cantidad}
+          </p>
+          <p>
+            <strong>Estado actual:</strong> {seleccionada.estado}
+          </p>
+          <p>
+            <strong>Motivo del cliente:</strong> {seleccionada.motivo}
+          </p>
+          {seleccionada.evidencia_url && (
+            <p>
+              <strong>Evidencia fotográfica:</strong>{" "}
+              <a
+                href={seleccionada.evidencia_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Ver evidencia adjunta
+              </a>
+            </p>
+          )}
 
-                  {resuelta ? (
-                    <div>
-                      <p role="status">
-                        Esta devolución ya fue resuelta de forma definitiva (
-                        {seleccionada.estado}) y no admite cambios ni
-                        reversiones.
-                      </p>
-                      <p>
-                        <strong>Observaciones registradas:</strong>{" "}
-                        {obtenerObservacionesRegistradas(seleccionada) ||
-                          "Sin observaciones registradas."}
-                      </p>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleSubmit}>
-                      <label htmlFor="decision-devolucion">Decisión:</label>
-                      <select
-                        id="decision-devolucion"
-                        value={decision}
-                        onChange={(e) => setDecision(e.target.value)}
-                      >
-                        <option value="APROBADA">APROBADA</option>
-                        <option value="RECHAZADA">RECHAZADA</option>
-                      </select>
-
-                      <label htmlFor="observaciones-devolucion">
-                        Observaciones (obligatorias):
-                      </label>
-                      <textarea
-                        id="observaciones-devolucion"
-                        rows={4}
-                        value={observaciones}
-                        onChange={(e) => setObservaciones(e.target.value)}
-                        placeholder="Escribe la justificación obligatoria de aprobación o rechazo..."
-                        required
-                      />
-
-                      <button type="submit" disabled={guardando}>
-                        {guardando ? "Guardando..." : "Guardar decisión definitiva"}
-                      </button>
-                    </form>
-                  )}
-
-                  {feedback.texto && (
-                    <p
-                      role={feedback.tipo === "error" ? "alert" : "status"}
-                    >
-                      {feedback.texto}
-                    </p>
-                  )}
-                </div>
-              )}
+          {bloqueada ? (
+            <div>
+              <p>
+                Esta solicitud ya tiene una decisión definitiva (
+                <strong>{seleccionada.estado}</strong>) y no puede ser modificada
+                ni revertida.
+              </p>
+              <p>
+                <strong>Observaciones registradas:</strong>{" "}
+                {seleccionada.observaciones_vendedor ||
+                  "Sin observaciones registradas."}
+              </p>
             </div>
-          </div>
-        )}
-      </section>
-    </Layout>
+          ) : (
+            <form onSubmit={manejarGuardarDecision}>
+              <label>
+                Decisión
+                <select
+                  value={decision}
+                  onChange={(e) => setDecision(e.target.value)}
+                >
+                  <option value="APROBADA">Aprobada</option>
+                  <option value="RECHAZADA">Rechazada</option>
+                </select>
+              </label>
+
+              <label>
+                Observaciones (obligatorias)
+                <textarea
+                  rows={4}
+                  value={observaciones}
+                  onChange={(e) => setObservaciones(e.target.value)}
+                  placeholder="Escribe las observaciones obligatorias de aprobación o rechazo..."
+                  required
+                />
+              </label>
+
+              <button type="submit" disabled={guardando}>
+                {guardando ? "Guardando..." : "Guardar decisión"}
+              </button>
+            </form>
+          )}
+
+          {errorGestion && (
+            <div className="error-box">
+              <p>{errorGestion}</p>
+            </div>
+          )}
+
+          {mensajeOk && <p>{mensajeOk}</p>}
+        </div>
+      )}
+    </div>
   );
 }
