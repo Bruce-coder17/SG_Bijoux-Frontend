@@ -1,0 +1,135 @@
+.checkout-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1050;
+}
+
+.checkout-modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  padding: 24px;
+}
+
+.checkout-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.checkout-modal-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.checkout-modal-close {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-light);
+}
+
+.checkout-modal-loading {
+  text-align: center;
+  padding: 24px 0;
+}
+
+.checkout-section {
+  margin-bottom: 18px;
+}
+
+.checkout-section-title {
+  font-size: 15px;
+  margin-bottom: 10px;
+  color: var(--primary-dark);
+}
+
+.checkout-field {
+  margin-bottom: 12px;
+}
+
+.checkout-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.checkout-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.checkout-payment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkout-payment-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.checkout-payment-option.is-selected {
+  border-color: var(--primary);
+  background: var(--surface-secondary);
+}
+
+.checkout-radio {
+  accent-color: var(--primary);
+}
+
+.checkout-payment-extra {
+  margin-top: 12px;
+}
+
+.checkout-total-box {
+  background: var(--surface-secondary);
+  border-radius: var(--radius-small);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.checkout-total-amount {
+  color: var(--primary);
+  font-size: 19px;
+}
+
+.checkout-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.checkout-btn-cancel {
+  padding: 10px 16px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+}

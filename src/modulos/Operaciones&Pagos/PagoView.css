@@ -1,0 +1,212 @@
+/* Módulo 4: pantalla de pago (E-028). Prefijo sg-m4- para no chocar con otros módulos. */
+
+.sg-m4-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.sg-m4-center {
+  text-align: center;
+}
+
+.sg-m4-header {
+  margin-bottom: 24px;
+}
+
+.sg-m4-title {
+  font-family: Georgia, "Times New Roman", serif;
+  margin: 0 0 16px;
+}
+
+.sg-m4-subtitle {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  margin: 0 0 14px;
+}
+
+.sg-m4-muted {
+  color: #6e675f;
+}
+
+.sg-m4-card {
+  background: #ffffff;
+  border: 1px solid #e6dfd3;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.sg-m4-box {
+  background: #f9f5ee;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 22px;
+}
+
+.sg-m4-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 0.92rem;
+}
+
+.sg-m4-row--total {
+  border-top: 1px solid #e6dfd3;
+  padding-top: 12px;
+  margin: 12px 0 0;
+  align-items: center;
+}
+
+.sg-m4-total {
+  color: #b55a30;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+}
+
+.sg-m4-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sg-m4-method {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #e6dfd3;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #ffffff;
+}
+
+.sg-m4-method--active {
+  border-color: #b55a30;
+  background: #fdf1ea;
+}
+
+.sg-m4-bank-title {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.sg-m4-label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+}
+
+.sg-m4-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e6dfd3;
+  border-radius: 10px;
+  padding: 12px;
+  resize: vertical;
+  margin-bottom: 18px;
+  font: inherit;
+}
+
+.sg-m4-file {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.sg-m4-hint {
+  color: #6e675f;
+  font-size: 0.78rem;
+  margin: 0 0 18px;
+}
+
+.sg-m4-warning {
+  background: #fffbe6;
+  border: 1px solid #f7d774;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  margin-bottom: 18px;
+}
+
+.sg-m4-error {
+  background: #fdecea;
+  border: 1px solid #f5b7b1;
+  color: #c62828;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  margin-bottom: 18px;
+}
+
+.sg-m4-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  background: #b55a30;
+  color: #ffffff;
+  border: 1px solid #b55a30;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sg-m4-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sg-m4-btn--inline {
+  display: inline-block;
+  width: auto;
+}
+
+.sg-m4-btn--outline {
+  background: transparent;
+  color: #b55a30;
+}
+
+.sg-m4-actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.sg-m4-actions > a {
+  flex: 1;
+}
+
+.sg-m4-check {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #e3f6e8;
+  color: #1e7e34;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+  font-size: 1.6rem;
+}
+
+.sg-m4-receipt {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.sg-m4-receipt dt {
+  color: #6e675f;
+  font-size: 0.82rem;
+}
+
+.sg-m4-receipt dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}

@@ -19,6 +19,7 @@ import GestionProductosPage from "./modulos/Inventario&Carrito/GestionProductosP
 import GestionCategoriasPage from "./modulos/Inventario&Carrito/GestionCategoriasPage";
 import SobreNosotros from "./modulos/Comprobantes&Postventa/components/SobreNosotros";
 import PerfilPage from "./modulos/GestionUsuarios/PerfilPage";
+import PagoView from "./modulos/Operaciones&Pagos/PagoView";
 
 function PaginaBase({ titulo }) {
   return (
@@ -101,6 +102,9 @@ function App() {
             } />
           <Route path="/mis-pqrs" element={
               <RutaProtegida> <RegistrarPqrs /> </RutaProtegida>
+            } />
+            <Route path="/pago" element={
+              <RutaProtegida> <PagoView /> </RutaProtegida>
             } />
 
           {/* PAGINA NO ENCONTRADA */}
