@@ -1,5 +1,7 @@
 // definición de roles, permisos de rutas y opciones del menú en SG Bijoux
 
+// definición de roles, permisos de rutas y opciones del menú en SG Bijoux
+
 // Rutas públicas a las que puede entrar cualquier visitante sin sesión iniciada
 export const RUTAS_PUBLICAS = [
   "/",
@@ -12,16 +14,15 @@ export const RUTAS_PUBLICAS = [
 
 // Rutas permitidas por rol (alineadas con App.jsx y con los roles del sistema)
 export const PERMISOS_POR_ROL = {
-admin: [
-  "/",
-  "/catalogo",
-  "/nosotros",
-  "/usuarios",
-  "/inventario",
-  "/gestion-productos",
-  "/gestion-categorias",
-  "/reportes",
-],
+  admin: [
+    "/",
+    "/catalogo",
+    "/nosotros",
+    "/usuarios",
+    "/gestion-productos",
+    "/gestion-categorias",
+    "/reportes",
+  ],
   vendedor: [
     "/",
     "/catalogo",
@@ -152,7 +153,6 @@ export function obtenerConfiguracionNavbar(rol) {
         { label: "Inicio", path: "/" },
         { label: "Catálogo", path: "/catalogo" },
         { label: "Usuarios", path: "/usuarios" },
-        { label: "Inventario", path: "/inventario" },
         { label: "Reportes", path: "/reportes" },
       ],
       mostrarNotificaciones: true,
