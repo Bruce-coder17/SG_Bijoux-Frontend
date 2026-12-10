@@ -123,10 +123,7 @@ export default function Navbar({ avatarSrc = "/img/elementos/user.png" }) {
                           Gestión de usuarios
                         </button>
                         <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/gestion-productos")}>
-                          Gestionar productos
-                        </button>
-                        <button type="button" className="sg-navbar__dropdown-item" onClick={() => irARuta("/gestion-categorias")}>
-                          Gestionar categorías
+                          Gestionar catálogo
                         </button>
                       </>
                     )}
