@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 // Cliente centralizado con Axios y baseURL .../api/v1
 import api from "../../services/api";
+import { getApiErrorMessage } from "../../services/apiError";
+import CheckoutModal from "./checkoutModal";
 
 const STORAGE_KEY = "sg_bijoux_cart_v1";
 const CartContext = createContext(null);
@@ -137,7 +139,7 @@ export function CartProvider({ children }) {
             setItems((prev) => mapearItemsBackend(data.items, prev));
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     return true;
@@ -176,7 +178,7 @@ export function CartProvider({ children }) {
             setItems((prev) => mapearItemsBackend(data.items, prev));
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   };
 
@@ -202,7 +204,7 @@ export function CartProvider({ children }) {
             setItems((prev) => mapearItemsBackend(data.items, prev));
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   };
 
@@ -214,7 +216,7 @@ export function CartProvider({ children }) {
 
     const token = localStorage.getItem("access_token");
     if (token && target?.cartItemId) {
-      api.delete(`/carrito/items/${target.cartItemId}`).catch(() => {});
+      api.delete(`/carrito/items/${target.cartItemId}`).catch(() => { });
     }
   };
 
@@ -315,12 +317,28 @@ export function CarritoPage() {
     removeItem,
     selectedItems,
     subtotalSelected,
+    showToast,
   } = useCart();
+
+  const navigate = useNavigate();
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const totalUnitsSelected = selectedItems.reduce(
     (acc, it) => acc + Number(it.quantity || 0),
     0
   );
+
+  const handleContinue = () => {
+    if (selectedItems.length === 0 || checkoutOpen) return;
+
+    if (!localStorage.getItem("access_token")) {
+      showToast("Inicia sesión para continuar con tu compra.", "error");
+      navigate("/login");
+      return;
+    }
+
+    setCheckoutOpen(true);
+  };
 
   if (items.length === 0) {
     return (
@@ -559,13 +577,14 @@ export function CarritoPage() {
           <button
             type="button"
             className="btn-primary w-100"
-            disabled={selectedItems.length === 0}
+            disabled={selectedItems.length === 0 || checkoutOpen}
+            onClick={handleContinue}
             style={{
               fontWeight: 600,
-              opacity: selectedItems.length === 0 ? 0.55 : 1,
+              opacity: selectedItems.length === 0 || checkoutOpen ? 0.55 : 1,
             }}
           >
-            Continuar Compra
+            {checkoutOpen ? "Completando datos..." : "Continuar Compra"}
           </button>
 
           <p
@@ -575,10 +594,22 @@ export function CarritoPage() {
               marginTop: "10px",
             }}
           >
-            El pago se realiza inmediatamente al confirmar la compra.
+            Después de confirmar, elegirás tu método de pago y enviarás el soporte.
           </p>
         </aside>
       </div>
+
+      <CheckoutModal
+        isOpen={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        selectedItems={selectedItems}
+        subtotal={subtotalSelected}
+        showToast={showToast}
+        onOrderSuccess={(order, checkoutInfo) => {
+          showToast("Pedido confirmado correctamente.", "success");
+          navigate("/pago", { state: { order, checkoutInfo } });
+        }}
+      />
     </div>
   );
 }
